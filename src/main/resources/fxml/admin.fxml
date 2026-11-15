@@ -4,7 +4,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<!-- Window 8: admin panel (algorithms / lessons / challenges + hints). Only for users with is_admin = true. -->
+<!-- Window 8: admin panel (algorithms / lessons / challenges + hints / achievements). Only for users with is_admin = true. -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="sk.upjs.ciphertrainer.controller.AdminController"
             styleClass="view-root">
@@ -139,21 +139,56 @@
                                             <ListView fx:id="hintList" prefHeight="130"/>
                                             <Label text="%admin.hint.text" styleClass="field-label"/>
                                             <TextField fx:id="hintTextField"/>
-                                            <HBox spacing="8" alignment="BOTTOM_LEFT">
-                                                <VBox spacing="4" HBox.hgrow="ALWAYS">
-                                                    <Label text="%admin.hint.cost" styleClass="field-label"/>
-                                                    <Spinner fx:id="hintCostSpinner" editable="true" maxWidth="Infinity">
-                                                        <valueFactory>
-                                                            <SpinnerValueFactory.IntegerSpinnerValueFactory min="0" max="1000" initialValue="10" amountToStepBy="5"/>
-                                                        </valueFactory>
-                                                    </Spinner>
-                                                </VBox>
+                                            <Label text="%admin.hint.cost" styleClass="field-label"/>
+                                            <Spinner fx:id="hintCostSpinner" editable="true" maxWidth="Infinity">
+                                                <valueFactory>
+                                                    <SpinnerValueFactory.IntegerSpinnerValueFactory min="0" max="1000" initialValue="10" amountToStepBy="5"/>
+                                                </valueFactory>
+                                            </Spinner>
+                                            <FlowPane hgap="8" vgap="8">
                                                 <Button text="%admin.hint.add" styleClass="primary-button" onAction="#onHintAdd"/>
+                                                <Button text="%admin.hint.update" styleClass="secondary-button" onAction="#onHintUpdate"/>
                                                 <Button text="%admin.hint.delete" styleClass="danger-button" onAction="#onHintDelete"/>
-                                            </HBox>
+                                            </FlowPane>
                                         </VBox>
                                     </content>
                                 </ScrollPane>
+                            </HBox>
+                        </content>
+                    </Tab>
+
+
+                    <!-- ===== Achievements ===== -->
+                    <Tab text="%admin.tab.achievements">
+                        <content>
+                            <HBox spacing="16" styleClass="tab-body">
+                                <TableView fx:id="achievementTable" HBox.hgrow="ALWAYS">
+                                    <columnResizePolicy>
+                                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                                    </columnResizePolicy>
+                                    <columns>
+                                        <TableColumn fx:id="achIdColumn" text="%admin.col.id" minWidth="50" maxWidth="80"/>
+                                        <TableColumn fx:id="achNameColumn" text="%admin.col.name" minWidth="160"/>
+                                        <TableColumn fx:id="achCriteriaColumn" text="%admin.col.criteria" minWidth="160"/>
+                                    </columns>
+                                </TableView>
+                                <VBox styleClass="form-card" spacing="8" prefWidth="420" minWidth="300" maxWidth="480">
+                                    <Label text="%admin.form" styleClass="section-title"/>
+                                    <Label text="%admin.achievement.name" styleClass="field-label"/>
+                                    <TextField fx:id="achNameField"/>
+                                    <Label text="%admin.achievement.description" styleClass="field-label"/>
+                                    <TextArea fx:id="achDescriptionArea" wrapText="true" prefRowCount="2"/>
+                                    <Label text="%admin.achievement.template" styleClass="field-label"/>
+                                    <ComboBox fx:id="achTemplateCombo" maxWidth="Infinity"/>
+                                    <Label text="%admin.achievement.criteria" styleClass="field-label"/>
+                                    <TextArea fx:id="achCriteriaArea" styleClass="mono-area" wrapText="true" VBox.vgrow="ALWAYS"/>
+                                    <Label fx:id="achStatusLabel" styleClass="status-label" wrapText="true" visible="false" managed="false"/>
+                                    <HBox spacing="8" alignment="CENTER_LEFT">
+                                        <Button text="%common.new" styleClass="secondary-button" onAction="#onAchievementNew"/>
+                                        <Button text="%common.save" styleClass="primary-button" onAction="#onAchievementSave"/>
+                                        <Button text="%common.delete" styleClass="danger-button" onAction="#onAchievementDelete"/>
+                                    </HBox>
+                                </VBox>
                             </HBox>
                         </content>
                     </Tab>

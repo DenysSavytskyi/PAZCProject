@@ -5,9 +5,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.With;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
 @With
 public record Algorithm(
-        @NotNull
         Long id,
         @NotNull
         @NotEmpty
@@ -20,5 +22,15 @@ public record Algorithm(
         this.id = id;
         this.name = name;
         this.type = type;
+    }
+
+    public static Algorithm fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Algorithm(id,
+                rs.getString(prefix + "name"),
+                AlgorithmType.valueOf(rs.getString(prefix + "text")));
     }
 }

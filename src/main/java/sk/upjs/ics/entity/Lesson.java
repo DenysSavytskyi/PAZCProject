@@ -4,9 +4,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.With;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
 @With
 public record Lesson (
-        @NotNull
         Long id,
         Long algorithmId,
         @NotNull
@@ -19,5 +21,17 @@ public record Lesson (
         this.algorithmId = algorithmId;
         this.title = title;
         this.text = text;
+    }
+
+    public static Lesson fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Lesson(
+                id,
+                rs.getLong(prefix + "algorithmId"),
+                rs.getString(prefix + "title"),
+                rs.getString(prefix + "text"));
     }
 }

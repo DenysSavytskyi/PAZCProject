@@ -7,7 +7,6 @@ import java.util.List;
 public interface AchievementDao {
     Achievement create(Achievement achievement);
     Achievement findById(Long id);
-    List<Achievement> findByUserId(Long userId);
     List<Achievement> findAll();
     Achievement update(Achievement achievement);
     Achievement delete(Achievement achievement);

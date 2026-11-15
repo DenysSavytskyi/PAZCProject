@@ -4,11 +4,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.With;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 
 @With
 public record Attempt(
-        @NotNull
         Long id,
         @NotNull
         Long challengeId,
@@ -24,5 +25,18 @@ public record Attempt(
         this.isSuccessful = isSuccessful;
         this.timeTakenSeconds = timeTakenSeconds;
         this.attemptDate = attemptDate;
+    }
+
+    public static Attempt fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Attempt(
+                id,
+                rs.getLong(prefix + "challengeId"),
+                rs.getObject(prefix + "text", Boolean.class),
+                rs.getInt(prefix + "timeTakenSeconds"),
+                rs.getObject(prefix + "attemptDate", OffsetDateTime.class));
     }
 }

@@ -11,8 +11,9 @@ public interface AttemptDao {
     void markSolved(Long attemptId, int seconds);
     void markUnfinished(Long attemptId, int seconds);
     List<Attempt> findByUserId(Long userId);
+    Set<Long> findUnsolvedChallengeIds(Long userId);
     Set<Long> findSolvedChallengeIds(Long userId);
-    Set<Long> findUnfinishedChallengesIds(Long userId);
+    Set<Long> findUnfinishedChallengeIds(Long userId);
     int countSolvedChallenges(Long userId);
     int countSolvedChallengesByType(Long userId, AlgorithmType type);
     boolean existsSolvedWithinSeconds(Long userId, int maxSeconds);

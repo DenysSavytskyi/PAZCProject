@@ -5,9 +5,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.With;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
 @With
 public record Hint(
-        @NotNull
         Long id,
         @NotNull
         Long challengeId,
@@ -23,5 +25,17 @@ public record Hint(
         this.challengeId = challengeId;
         this.hintText = hintText;
         this.costPoints = costPoints;
+    }
+
+    public static Hint fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Hint(
+                id,
+                rs.getLong(prefix + "algorithmId"),
+                rs.getString(prefix + "hintText"),
+                rs.getInt(prefix + "costPoints"));
     }
 }

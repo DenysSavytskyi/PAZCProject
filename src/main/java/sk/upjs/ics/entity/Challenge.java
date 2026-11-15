@@ -3,9 +3,11 @@ package sk.upjs.ics.entity;
 import jakarta.validation.constraints.*;
 import lombok.With;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
 @With
 public record Challenge (
-        @NotNull
         Long id,
         @NotNull
         Long algorithmId,
@@ -30,5 +32,19 @@ public record Challenge (
         this.plainText = plainText;
         this.difficultyLevel = difficultyLevel;
         this.rewardPoints = rewardPoints;
+    }
+
+    public static Challenge fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Challenge(
+                id,
+                rs.getLong(prefix + "algorithmId"),
+                rs.getString(prefix + "cipherText"),
+                rs.getString(prefix + "plainText"),
+                rs.getInt(prefix + "difficultyLevel"),
+                rs.getInt(prefix + "rewardPoints"));
     }
 }
