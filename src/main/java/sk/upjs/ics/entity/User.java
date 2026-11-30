@@ -58,4 +58,20 @@ public record User(
                 + ", attempts=" + attempts.size() + "]";
     }
 
+    public static User fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new User(
+                id,
+                null,
+                null,
+                rs.getString(prefix + "username"),
+                rs.getString(prefix + "passwordHash"),
+                rs.getInt(prefix + "totalScore"),
+                rs.getObject(prefix + "createdAt", OffsetDateTime.class),
+                rs.getBoolean(prefix + "isAdmin"));
+    }
+
 }

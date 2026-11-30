@@ -54,23 +54,12 @@ public class PostgresUserDao implements UserDao {
             JOIN achievement a ON a.id = ua.achievement_id
             """;
 
-    private record UserRow(Long id, String username, String passwordHash, Integer totalScore,
-                           OffsetDateTime createdAt, Boolean isAdmin) {
-    }
 
     private record AttemptRow(Long userId, Attempt attempt) {
     }
 
     private record AchievementRow(Long userId, Achievement achievement, OffsetDateTime unlockedAt) {
     }
-
-    private final RowMapper<UserRow> userRowMapper = (rs, i) -> new UserRow(
-            rs.getLong("u_id"),
-            rs.getString("u_username"),
-            rs.getString("u_password_hash"),
-            rs.getInt("u_total_score"),
-            rs.getObject("u_created_at", OffsetDateTime.class),
-            rs.getBoolean("u_is_admin"));
 
     private final RowMapper<AttemptRow> attemptRowMapper = (rs, i) -> new AttemptRow(
             rs.getLong("at_user_id"),
@@ -107,6 +96,8 @@ public class PostgresUserDao implements UserDao {
             throw new BadRequestException("Username '" + user.username() + "' is already taken", "login.error.exists");
         } catch (DataIntegrityViolationException e) {
             throw new BadRequestException("Invalid user: " + e.getMostSpecificCause().getMessage());
+        } catch (NotFoundException e) {
+            throw new RuntimeException("Unexpected error: user was created but cannot be found", e);
         }
     }
 
@@ -140,7 +131,6 @@ public class PostgresUserDao implements UserDao {
     public void addScore(Long userId, int delta) throws NotFoundException {
         int updated;
         try {
-            // one atomic statement - never read, add in Java and write back
             updated = jdbcOperations.update(
                     "UPDATE \"user\" SET total_score = total_score + ? WHERE id = ?", delta, userId);
         } catch (DataIntegrityViolationException e) {
@@ -154,7 +144,6 @@ public class PostgresUserDao implements UserDao {
     @Override
     public boolean unlockAchievement(Long userId, Long achievementId) {
         try {
-            // true only when the row was really inserted; a repeated unlock inserts nothing and returns false
             return jdbcOperations.update("""
                     INSERT INTO user_achievement (user_id, achievement_id)
                     VALUES (?, ?)
@@ -184,12 +173,12 @@ public class PostgresUserDao implements UserDao {
 
     /** Query 1: users; query 2: attempts of those users; query 3: achievements of those users. */
     private List<User> loadUsers(String where, Object... args) {
-        List<UserRow> rows = jdbcOperations.query(USER_SELECT + where + " ORDER BY u.id", userRowMapper, args);
-        if (rows.isEmpty()) {
+        List<User> users = jdbcOperations.query(USER_SELECT + where + " ORDER BY u.id", (rs, rowNum) -> User.fromResultSet(rs, ""), args);
+        if (users.isEmpty()) {
             return List.of();
         }
-        String in = String.join(", ", Collections.nCopies(rows.size(), "?"));
-        Object[] ids = rows.stream().map(UserRow::id).toArray();
+        String in = String.join(", ", Collections.nCopies(users.size(), "?"));
+        Object[] ids = users.stream().map(User::id).toArray();
 
         Map<Long, List<Attempt>> attemptsByUser = new HashMap<>();
         for (AttemptRow row : jdbcOperations.query(
@@ -206,7 +195,7 @@ public class PostgresUserDao implements UserDao {
                     .put(row.achievement(), row.unlockedAt());
         }
 
-        return rows.stream()
+        return users.stream()
                 .map(r -> new User(
                         r.id(),
                         achievementsByUser.getOrDefault(r.id(), Map.of()),

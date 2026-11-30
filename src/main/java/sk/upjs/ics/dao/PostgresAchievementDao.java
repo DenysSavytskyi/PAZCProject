@@ -1,59 +1,70 @@
 package sk.upjs.ics.dao;
 
-import com.fasterxml.jackson.databind.util.JSONPObject;
-import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.jdbc.core.JdbcOperations;
-import org.springframework.jdbc.core.JdbcTemplate;
 import sk.upjs.ics.entity.Achievement;
 import sk.upjs.ics.exception.BadRequestException;
 
-import javax.sql.DataSource;
 import java.util.List;
 
-
 public class PostgresAchievementDao implements AchievementDao {
-    private JdbcOperations jdbcOperations;
+    private final JdbcOperations jdbcOperations;
 
     public PostgresAchievementDao(JdbcOperations jdbcOperations) {
         this.jdbcOperations = jdbcOperations;
     }
 
-    public Achievement create(Achievement achievement){
+    @Override
+    public Achievement create(Achievement achievement) {
         if (achievement == null) {
-            throw new BadRequestException("User cannot be null");
+            throw new BadRequestException("Achievement cannot be null");
         }
-
-        if (achievement.id() != null && !achievement.id().equals(0L)) {
-            throw new BadRequestException("Created achievement cannot have id");
+        if (achievement.id() != null) {
+            throw new BadRequestException("New achievement cannot have an ID");
         }
-
-        var sql = """
-                INSERT INTO achievement 
-                (user_id, name, description, date_achieved) 
-                VALUES 
-                (?, ?, ?, ?) 
-                RETURNING *;
+        String sql = """
+                INSERT INTO achievement (name, text, criteria) 
+                VALUES (?, ?, ?) 
+                RETURNING id, name, text, criteria
                 """;
-
+        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.text(), achievement.criteria());
     }
 
-    public Achievement findById(Long id){
-
+    @Override
+    public Achievement findById(Long id) {
+        String sql = "SELECT id, name, text, criteria FROM achievement WHERE id = ?";
+        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), id);
     }
 
-    public List<Achievement> findByUserId(Long userId){
-
+    @Override
+    public List<Achievement> findAll() {
+        String sql = "SELECT id, name, text, criteria FROM achievement";
+        return jdbcOperations.query(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""));
     }
 
-    public List<Achievement> findAll(){
-
+    @Override
+    public Achievement update(Achievement achievement) {
+        if (achievement == null || achievement.id() == null) {
+            throw new BadRequestException("Achievement or ID cannot be null");
+        }
+        String sql = """
+                UPDATE achievement 
+                SET name = ?, text = ?, criteria = ? 
+                WHERE id = ? 
+                RETURNING id, name, text, criteria
+                """;
+        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.text(), achievement.criteria(), achievement.id());
     }
 
-    public Achievement update(Achievement achievement){
-
-    }
-
-    public Achievement delete(Achievement achievement){
-
+    @Override
+    public Achievement delete(Achievement achievement) {
+        if (achievement == null || achievement.id() == null) {
+            throw new BadRequestException("Achievement or ID cannot be null");
+        }
+        String sql = """
+                DELETE FROM achievement 
+                WHERE id = ? 
+                RETURNING id, name, text, criteria
+                """;
+        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.id());
     }
 }
