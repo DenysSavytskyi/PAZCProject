@@ -68,10 +68,10 @@ public record User(
                 null,
                 null,
                 rs.getString(prefix + "username"),
-                rs.getString(prefix + "passwordHash"),
-                rs.getInt(prefix + "totalScore"),
-                rs.getObject(prefix + "createdAt", OffsetDateTime.class),
-                rs.getBoolean(prefix + "isAdmin"));
+                rs.getString(prefix + "password_hash"),
+                rs.getInt(prefix + "total_score"),
+                rs.getObject(prefix + "created_at", OffsetDateTime.class),
+                rs.getBoolean(prefix + "is_admin"));
     }
 
 }

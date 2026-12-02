@@ -85,8 +85,8 @@ public class PostgresUserDao implements UserDao {
         }
         var sql = """
                 INSERT INTO "user" (username, password_hash, is_admin)
-                VALUES (?, ?, ?)
-                RETURNING id
+                 VALUES (?, ?, ?)
+                 RETURNING id
                 """;
         try {
             Long id = jdbcOperations.queryForObject(sql, Long.class,
@@ -146,8 +146,8 @@ public class PostgresUserDao implements UserDao {
         try {
             return jdbcOperations.update("""
                     INSERT INTO user_achievement (user_id, achievement_id)
-                    VALUES (?, ?)
-                    ON CONFLICT DO NOTHING
+                     VALUES (?, ?)
+                     ON CONFLICT DO NOTHING
                     """, userId, achievementId) == 1;
         } catch (DataIntegrityViolationException e) {
             throw new BadRequestException("Unknown user or achievement");
@@ -165,15 +165,15 @@ public class PostgresUserDao implements UserDao {
         };
         return jdbcOperations.query("""
                 SELECT achievement_id, unlocked_at
-                FROM user_achievement
-                WHERE user_id = ?
-                ORDER BY unlocked_at, achievement_id
+                 FROM user_achievement
+                 WHERE user_id = ?
+                 ORDER BY unlocked_at, achievement_id
                 """, extractor, userId);
     }
 
     /** Query 1: users; query 2: attempts of those users; query 3: achievements of those users. */
     private List<User> loadUsers(String where, Object... args) {
-        List<User> users = jdbcOperations.query(USER_SELECT + where + " ORDER BY u.id", (rs, rowNum) -> User.fromResultSet(rs, ""), args);
+        List<User> users = jdbcOperations.query(USER_SELECT + where + " ORDER BY u.id", (rs, rowNum) -> User.fromResultSet(rs, "u_"), args);
         if (users.isEmpty()) {
             return List.of();
         }

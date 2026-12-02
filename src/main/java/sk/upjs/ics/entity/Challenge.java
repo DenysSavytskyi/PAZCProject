@@ -22,7 +22,7 @@ public record Challenge (
         @Max(5)
         Integer difficultyLevel,
         @NotNull
-        @Positive
+        @PositiveOrZero
         Integer rewardPoints
 ) {
     public Challenge(Long id, Long algorithmId, String cipherText, String plainText, Integer difficultyLevel, Integer rewardPoints) {
@@ -41,10 +41,10 @@ public record Challenge (
         }
         return new Challenge(
                 id,
-                rs.getLong(prefix + "algorithmId"),
-                rs.getString(prefix + "cipherText"),
-                rs.getString(prefix + "plainText"),
-                rs.getInt(prefix + "difficultyLevel"),
-                rs.getInt(prefix + "rewardPoints"));
+                rs.getObject(prefix + "algorithm_id", Long.class),
+                rs.getString(prefix + "cipher_text"),
+                rs.getString(prefix + "plain_text"),
+                rs.getInt(prefix + "difficulty_level"),
+                rs.getInt(prefix + "reward_points"));
     }
 }

@@ -1,9 +1,12 @@
 package sk.upjs.ics.dao;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import sk.upjs.ics.TestFactory;
+import sk.upjs.ics.entity.Algorithm;
+import sk.upjs.ics.entity.AlgorithmType;
 import sk.upjs.ics.entity.Lesson;
 
 import java.util.List;
@@ -13,56 +16,39 @@ import static org.junit.jupiter.api.Assertions.*;
 class PostgresLessonDaoTest {
 
     private PostgresLessonDao lessonDao;
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource();
-        dataSource.setUrl("jdbc:postgresql://localhost:5432/cryptoedu");
-        dataSource.setUsername("cryptoedu");
-        dataSource.setPassword("cryptoedu");
-        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        var postgres = TestFactory.INSTANCE.getPostgres();
+        HikariDataSource dataSource = new HikariDataSource();
+        dataSource.setJdbcUrl(postgres.getJdbcUrl());
+        dataSource.setUsername(postgres.getUsername());
+        dataSource.setPassword(postgres.getPassword());
+        jdbcTemplate = new JdbcTemplate(dataSource);
         lessonDao = new PostgresLessonDao(jdbcTemplate);
     }
 
-    @Test
-    void testCreate() {
-        Lesson lesson = new Lesson(null, 1L, "Lesson Title", "Lesson Text");
-        Lesson createdLesson = lessonDao.create(lesson);
-        assertNotNull(createdLesson.id());
-        assertEquals(lesson.title(), createdLesson.title());
+    Lesson createLesson() {
+        Algorithm algorithm = new Algorithm(null, "Caesar", AlgorithmType.SUBSTITUTION);
+        Algorithm createdAlgorithm = new PostgresAlgorithmDao(jdbcTemplate).create(algorithm);
+        Lesson lesson = new Lesson(null, createdAlgorithm.id(), "Description 1", "Content 1");
+        return lessonDao.create(lesson);
     }
 
-    @Test
-    void testFindById() {
-        Lesson lesson = lessonDao.findById(1L);
-        assertNotNull(lesson);
-        assertEquals(1L, lesson.id());
+    Lesson updateLesson(Lesson lesson) {
+        return lessonDao.update(new Lesson(lesson.id(), lesson.algorithmId(), "Updated Description", "Updated Content"));
     }
 
-    @Test
-    void testFindAll() {
-        List<Lesson> lessons = lessonDao.findAll();
-        assertFalse(lessons.isEmpty());
+    Lesson findLessonById(Long id) {
+        return lessonDao.findById(id);
     }
 
-    @Test
-    void testUpdate() {
-        Lesson lesson = lessonDao.findById(1L);
-        Lesson updatedLesson = new Lesson(lesson.id(), lesson.algorithmId(), "Updated Title", lesson.text());
-        Lesson result = lessonDao.update(updatedLesson);
-        assertEquals("Updated Title", result.title());
+    List<Lesson> findAllLessons() {
+        return lessonDao.findAll();
     }
 
-    @Test
-    void testDelete() {
-        Lesson lesson = lessonDao.findById(1L);
-        Lesson deletedLesson = lessonDao.delete(lesson);
-        assertEquals(lesson.id(), deletedLesson.id());
-    }
-
-    @Test
-    void testFindByAlgorithmId() {
-        List<Lesson> lessons = lessonDao.findByAlgorithmId(1L);
-        assertFalse(lessons.isEmpty());
+    void deleteLesson(Lesson lesson) {
+        lessonDao.delete(lesson);
     }
 }

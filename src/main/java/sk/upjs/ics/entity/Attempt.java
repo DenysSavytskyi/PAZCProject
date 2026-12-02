@@ -34,9 +34,9 @@ public record Attempt(
         }
         return new Attempt(
                 id,
-                rs.getLong(prefix + "challengeId"),
-                rs.getObject(prefix + "text", Boolean.class),
-                rs.getInt(prefix + "timeTakenSeconds"),
-                rs.getObject(prefix + "attemptDate", OffsetDateTime.class));
+                rs.getLong(prefix + "challenge_id"),
+                rs.getObject(prefix + "is_successful", Boolean.class),
+                rs.getObject(prefix + "time_taken_seconds", Integer.class),
+                rs.getObject(prefix + "attempt_date", OffsetDateTime.class));
     }
 }

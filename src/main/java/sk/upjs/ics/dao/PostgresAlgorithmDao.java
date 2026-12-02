@@ -24,7 +24,7 @@ public class PostgresAlgorithmDao implements AlgorithmDao {
         }
         String sql = """
                 INSERT INTO algorithm (name, type) 
-                VALUES (?, ?) 
+                VALUES (?, ?::algorithm_type) 
                 RETURNING id, name, type
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.name(), algorithm.type().name());
@@ -49,7 +49,7 @@ public class PostgresAlgorithmDao implements AlgorithmDao {
         }
         String sql = """
                 UPDATE algorithm 
-                SET name = ?, type = ? 
+                SET name = ?, type = ?::algorithm_type 
                 WHERE id = ? 
                 RETURNING id, name, type
                 """;
@@ -62,9 +62,9 @@ public class PostgresAlgorithmDao implements AlgorithmDao {
             throw new BadRequestException("Algorithm or ID cannot be null");
         }
         String sql = """
-                DELETE FROM algorithm 
-                WHERE id = ? 
-                RETURNING id, name, type
+                DELETE FROM algorithm
+                 WHERE id = ?
+                 RETURNING id, name, type
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.id());
     }

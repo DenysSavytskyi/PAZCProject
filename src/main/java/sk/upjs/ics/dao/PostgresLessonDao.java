@@ -22,12 +22,12 @@ public class PostgresLessonDao implements LessonDao {
             throw new BadRequestException("New lesson cannot have an ID");
         }
         String sql = """
-                INSERT INTO lesson (algorithm_id, title, text) 
-                VALUES (?, ?, ?) 
-                RETURNING *
+                INSERT INTO lesson (algorithm_id, title, content_text)
+                 VALUES (?, ?, ?)
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
-                lesson.algorithmId(), lesson.title(), lesson.text());
+                lesson.algorithmId(), lesson.title(), lesson.contentText());
     }
 
     @Override
@@ -48,13 +48,13 @@ public class PostgresLessonDao implements LessonDao {
             throw new BadRequestException("Lesson or ID cannot be null");
         }
         String sql = """
-                UPDATE lesson 
-                SET algorithm_id = ?, title = ?, text = ? 
-                WHERE id = ? 
-                RETURNING *
+                UPDATE lesson
+                 SET algorithm_id = ?, title = ?, content_text = ?
+                 WHERE id = ?
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
-                lesson.algorithmId(), lesson.title(), lesson.text(), lesson.id());
+                lesson.algorithmId(), lesson.title(), lesson.contentText(), lesson.id());
     }
 
     @Override

@@ -21,9 +21,9 @@ public class PostgresAttemptDao implements AttemptDao {
             throw new BadRequestException("User ID and Challenge ID cannot be null");
         }
         String sql = """
-                INSERT INTO attempt (user_id, challenge_id) 
-                VALUES (?, ?) 
-                RETURNING *
+                INSERT INTO attempt (user_id, challenge_id)
+                 VALUES (?, ?)
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Attempt.fromResultSet(rs, ""), userId, challengeId);
     }
@@ -31,9 +31,9 @@ public class PostgresAttemptDao implements AttemptDao {
     @Override
     public void markSolved(Long attemptId, int seconds) {
         String sql = """
-                UPDATE attempt 
-                SET is_successful = true, time_taken_seconds = ? 
-                WHERE id = ?
+                UPDATE attempt
+                 SET is_successful = true, time_taken_seconds = ?
+                 WHERE id = ?
                 """;
         jdbcOperations.update(sql, seconds, attemptId);
     }
@@ -41,9 +41,9 @@ public class PostgresAttemptDao implements AttemptDao {
     @Override
     public void markUnfinished(Long attemptId, int seconds) {
         String sql = """
-                UPDATE attempt 
-                SET is_successful = false, time_taken_seconds = ? 
-                WHERE id = ?
+                UPDATE attempt
+                 SET is_successful = false, time_taken_seconds = ?
+                 WHERE id = ?
                 """;
         jdbcOperations.update(sql, seconds, attemptId);
     }
@@ -81,10 +81,10 @@ public class PostgresAttemptDao implements AttemptDao {
     @Override
     public int countSolvedChallengesByType(Long userId, AlgorithmType type) {
         String sql = """
-                SELECT COUNT(*) 
-                FROM attempt a 
-                JOIN challenge c ON a.challenge_id = c.id 
-                WHERE a.user_id = ? AND a.is_successful = true AND c.type = ?
+                SELECT COUNT(*)
+                 FROM attempt a
+                 JOIN challenge c ON a.challenge_id = c.id
+                 WHERE a.user_id = ? AND a.is_successful = true AND c.type = ?
                 """;
         return jdbcOperations.queryForObject(sql, Integer.class, userId, type.name());
     }
@@ -92,9 +92,9 @@ public class PostgresAttemptDao implements AttemptDao {
     @Override
     public boolean existsSolvedWithinSeconds(Long userId, int maxSeconds) {
         String sql = """
-                SELECT EXISTS 
-                (SELECT 1 FROM attempt 
-                WHERE user_id = ? AND is_successful = true AND time_taken_seconds <= ?)
+                SELECT EXISTS
+                 (SELECT 1 FROM attempt
+                 WHERE user_id = ? AND is_successful = true AND time_taken_seconds <= ?)
                 """;
         return jdbcOperations.queryForObject(sql, Boolean.class, userId, maxSeconds);
     }
@@ -102,10 +102,10 @@ public class PostgresAttemptDao implements AttemptDao {
     @Override
     public boolean existsSolvedWithDifficultyAtLeast(Long userId, int minDifficulty) {
         String sql = """
-                SELECT EXISTS 
-                (SELECT 1 FROM attempt a 
-                JOIN challenge c ON a.challenge_id = c.id 
-                WHERE a.user_id = ? AND a.is_successful = true AND c.difficulty >= ?)
+                SELECT EXISTS
+                 (SELECT 1 FROM attempt a
+                 JOIN challenge c ON a.challenge_id = c.id
+                 WHERE a.user_id = ? AND a.is_successful = true AND c.difficulty >= ?)
                 """;
         return jdbcOperations.queryForObject(sql, Boolean.class, userId, minDifficulty);
     }

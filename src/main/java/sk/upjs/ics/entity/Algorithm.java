@@ -29,8 +29,10 @@ public record Algorithm(
         if (rs.wasNull()) {
             return null;
         }
-        return new Algorithm(id,
+        return new Algorithm(
+                id,
                 rs.getString(prefix + "name"),
-                AlgorithmType.valueOf(rs.getString(prefix + "text")));
+                AlgorithmType.valueOf(rs.getString(prefix + "type"))
+        );
     }
 }

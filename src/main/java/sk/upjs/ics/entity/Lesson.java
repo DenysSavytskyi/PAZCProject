@@ -12,15 +12,15 @@ public record Lesson (
         Long id,
         Long algorithmId,
         @NotNull
-        @Size(max = 100)
+        @Size(max = 30)
         String title,
-        String text
+        String contentText
 ){
-    public Lesson(Long id, Long algorithmId, String title, String text) {
+    public Lesson(Long id, Long algorithmId, String title, String contentText) {
         this.id = id;
         this.algorithmId = algorithmId;
         this.title = title;
-        this.text = text;
+        this.contentText = contentText;
     }
 
     public static Lesson fromResultSet(ResultSet rs, String prefix) throws SQLException {
@@ -30,8 +30,8 @@ public record Lesson (
         }
         return new Lesson(
                 id,
-                rs.getLong(prefix + "algorithmId"),
+                rs.getObject(prefix + "algorithm_id", Long.class),
                 rs.getString(prefix + "title"),
-                rs.getString(prefix + "text"));
+                rs.getString(prefix + "content_text"));
     }
 }

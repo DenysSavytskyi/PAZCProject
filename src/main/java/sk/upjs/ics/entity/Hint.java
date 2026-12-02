@@ -2,7 +2,7 @@ package sk.upjs.ics.entity;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.With;
 
 import java.sql.ResultSet;
@@ -17,7 +17,7 @@ public record Hint(
         @NotEmpty
         String hintText,
         @NotNull
-        @Positive
+        @PositiveOrZero
         Integer costPoints
 ) {
     public Hint(Long id, Long challengeId, String hintText, Integer costPoints) {
@@ -34,8 +34,8 @@ public record Hint(
         }
         return new Hint(
                 id,
-                rs.getLong(prefix + "algorithmId"),
-                rs.getString(prefix + "hintText"),
-                rs.getInt(prefix + "costPoints"));
+                rs.getLong(prefix + "challenge_id"),
+                rs.getString(prefix + "hint_text"),
+                rs.getInt(prefix + "cost_points"));
     }
 }

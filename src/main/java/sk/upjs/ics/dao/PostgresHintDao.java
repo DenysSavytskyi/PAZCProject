@@ -22,9 +22,9 @@ public class PostgresHintDao implements HintDao {
             throw new BadRequestException("New hint cannot have an ID");
         }
         String sql = """
-                INSERT INTO hint (challenge_id, hint_text, cost_points) 
-                VALUES (?, ?, ?) 
-                RETURNING *
+                INSERT INTO hint (challenge_id, hint_text, cost_points)
+                 VALUES (?, ?, ?)
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""),
                 hint.challengeId(), hint.hintText(), hint.costPoints());
@@ -48,10 +48,10 @@ public class PostgresHintDao implements HintDao {
             throw new BadRequestException("Hint or ID cannot be null");
         }
         String sql = """
-                UPDATE hint 
-                SET challenge_id = ?, hint_text = ?, cost_points = ? 
-                WHERE id = ? 
-                RETURNING *
+                UPDATE hint
+                 SET challenge_id = ?, hint_text = ?, cost_points = ?
+                 WHERE id = ?
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""),
                 hint.challengeId(), hint.hintText(), hint.costPoints(), hint.id());

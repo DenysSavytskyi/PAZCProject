@@ -22,9 +22,10 @@ public class PostgresChallengeDao implements ChallengeDao {
             throw new BadRequestException("New challenge cannot have an ID");
         }
         String sql = """
-                INSERT INTO challenge (algorithm_id, cipher_text, plain_text, difficulty_level, reward_points) 
-                VALUES (?, ?, ?, ?, ?) 
-                RETURNING *
+                INSERT INTO challenge
+                 (algorithm_id, cipher_text, plain_text, difficulty_level, reward_points)
+                 VALUES (?, ?, ?, ?, ?)
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""),
                 challenge.algorithmId(), challenge.cipherText(), challenge.plainText(), challenge.difficultyLevel(), challenge.rewardPoints());
@@ -48,10 +49,10 @@ public class PostgresChallengeDao implements ChallengeDao {
             throw new BadRequestException("Challenge or ID cannot be null");
         }
         String sql = """
-                UPDATE challenge 
-                SET algorithm_id = ?, cipher_text = ?, plain_text = ?, difficulty_level = ?, reward_points = ? 
-                WHERE id = ? 
-                RETURNING *
+                UPDATE challenge
+                 SET algorithm_id = ?, cipher_text = ?, plain_text = ?, difficulty_level = ?, reward_points = ?
+                 WHERE id = ?
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""),
                 challenge.algorithmId(), challenge.cipherText(), challenge.plainText(), challenge.difficultyLevel(), challenge.rewardPoints(), challenge.id());
@@ -63,9 +64,9 @@ public class PostgresChallengeDao implements ChallengeDao {
             throw new BadRequestException("Challenge or ID cannot be null");
         }
         String sql = """
-                DELETE FROM challenge 
-                WHERE id = ? 
-                RETURNING *
+                DELETE FROM challenge
+                 WHERE id = ?
+                 RETURNING *
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""), challenge.id());
     }

@@ -22,22 +22,22 @@ public class PostgresAchievementDao implements AchievementDao {
             throw new BadRequestException("New achievement cannot have an ID");
         }
         String sql = """
-                INSERT INTO achievement (name, text, criteria) 
-                VALUES (?, ?, ?) 
-                RETURNING id, name, text, criteria
+                INSERT INTO achievement (name, description, criteria)
+                 VALUES (?, ?, ?::jsonb)
+                 RETURNING id, name, description, criteria
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.text(), achievement.criteria());
+        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.description(), Achievement.toJson(achievement.criteria()));
     }
 
     @Override
     public Achievement findById(Long id) {
-        String sql = "SELECT id, name, text, criteria FROM achievement WHERE id = ?";
+        String sql = "SELECT id, name, description, criteria FROM achievement WHERE id = ?";
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), id);
     }
 
     @Override
     public List<Achievement> findAll() {
-        String sql = "SELECT id, name, text, criteria FROM achievement";
+        String sql = "SELECT id, name, description, criteria FROM achievement";
         return jdbcOperations.query(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""));
     }
 
@@ -47,12 +47,12 @@ public class PostgresAchievementDao implements AchievementDao {
             throw new BadRequestException("Achievement or ID cannot be null");
         }
         String sql = """
-                UPDATE achievement 
-                SET name = ?, text = ?, criteria = ? 
-                WHERE id = ? 
-                RETURNING id, name, text, criteria
+                UPDATE achievement
+                 SET name = ?, description = ?, criteria = ?::jsonb
+                 WHERE id = ?
+                 RETURNING id, name, description, criteria
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.text(), achievement.criteria(), achievement.id());
+        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.description(), Achievement.toJson(achievement.criteria()), achievement.id());
     }
 
     @Override
@@ -61,9 +61,9 @@ public class PostgresAchievementDao implements AchievementDao {
             throw new BadRequestException("Achievement or ID cannot be null");
         }
         String sql = """
-                DELETE FROM achievement 
-                WHERE id = ? 
-                RETURNING id, name, text, criteria
+                DELETE FROM achievement
+                 WHERE id = ?
+                 RETURNING id, name, text, criteria
                 """;
         return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.id());
     }
