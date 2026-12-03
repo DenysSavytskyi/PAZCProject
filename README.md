@@ -1,4 +1,4 @@
-# CipherTrainer
+# CryptoEdu
 
 JavaFX app for learning classical and stream ciphers (lessons, timed challenges, achievements). PostgreSQL + Spring JDBC.
 
