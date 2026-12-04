@@ -6,7 +6,7 @@
 
 <!-- Window 1: sign in / register. Initial state = sign-in mode; LoginController switches texts for register mode. -->
 <StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="sk.upjs.ciphertrainer.controller.LoginController"
+           fx:controller="sk.upjs.ics.controller.LoginController"
            styleClass="view-root">
     <HBox StackPane.alignment="TOP_RIGHT" alignment="CENTER_RIGHT" maxWidth="-Infinity" maxHeight="-Infinity">
         <padding>
