@@ -3,6 +3,7 @@ package sk.upjs.ics.dao;
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
+import sk.upjs.ics.config.AppConfig;
 
 import javax.sql.DataSource;
 
@@ -17,16 +18,17 @@ public enum DaoFactory {
     private AchievementDao achievementDao;
     private AlgorithmDao algorithmDao;
     private JdbcOperations jdbcOperations;
+    private HikariDataSource dataSource;
 
     public DataSource getDataSource() {
-        final HikariDataSource ds = new HikariDataSource();
-        ds.setMaximumPoolSize(Integer.getInteger(System.getenv("POOL_SIZE"))==null? 5: Integer.getInteger(System.getenv("POOL_SIZE")));
-        //ds.setDriverClassName("org.postgresql.ds.PGSimpleDataSource");
-        //ds.setDriverClassName("com.impossibl.postgres.jdbc.PGDataSource");
-        ds.setJdbcUrl(System.getenv("URL")==null? "jdbc:postgresql://localhost:5432/db": System.getenv("URL"));
-        ds.setUsername(System.getenv("DATABASE_USER")==null? "cryptoedu": System.getenv("DATABASE_USER"));
-        ds.setPassword(System.getenv("DATABASE_PASSWORD")==null? "cryptoedu": System.getenv("DATABASE_PASSWORD"));
-        return ds;
+        if (dataSource == null) {
+            dataSource = new HikariDataSource();
+            dataSource.setMaximumPoolSize(AppConfig.poolSize());
+            dataSource.setJdbcUrl(AppConfig.jdbcUrl());
+            dataSource.setUsername(AppConfig.dbUser());
+            dataSource.setPassword(AppConfig.dbPassword());
+        }
+        return dataSource;
     }
 
     public JdbcOperations getJdbcOperations() {
@@ -84,5 +86,20 @@ public enum DaoFactory {
             this.algorithmDao = new PostgresAlgorithmDao(getJdbcOperations());
         }
         return this.algorithmDao;
+    }
+
+    public void close() {
+        if (dataSource != null) {
+            dataSource.close();
+            dataSource = null;
+            jdbcOperations = null;
+            userDao = null;
+            lessonDao = null;
+            attemptDao = null;
+            hintDao = null;
+            challengeDao = null;
+            achievementDao = null;
+            algorithmDao = null;
+        }
     }
 }

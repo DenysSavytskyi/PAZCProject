@@ -5,7 +5,7 @@
 
 <!-- Language selector + light/dark toggle. Included by navbar.fxml and login.fxml. -->
 <HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="sk.upjs.ciphertrainer.controller.PrefsBarController"
+      fx:controller="sk.upjs.ics.controller.PrefsBarController"
       alignment="CENTER_RIGHT" spacing="8">
     <ComboBox fx:id="languageCombo" prefWidth="140"/>
     <Button fx:id="themeButton" styleClass="icon-button" onAction="#onToggleTheme">
