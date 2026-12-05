@@ -225,6 +225,7 @@ class PostgresDaoCoverageTest {
         assertEquals(List.of(user.id()), users.findAll().stream().map(User::id).toList());
         assertThrows(NotFoundException.class, () -> users.findById(999L));
         assertThrows(NotFoundException.class, () -> users.findByUsername("missing"));
+        assertThrows(BadRequestException.class, () -> users.findById(null));
 
         assertThrows(BadRequestException.class, () -> users.create(user(null, "learner", "other")));
         users.addScore(user.id(), 15);
