@@ -6,7 +6,7 @@
 
 <!-- Window 2: algorithm menu with search, type filter and sorting. Cards are added to cardsPane by the controller. -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="sk.upjs.ciphertrainer.controller.AlgorithmsController"
+            fx:controller="sk.upjs.ics.controller.AlgorithmsController"
             styleClass="view-root">
     <top>
         <fx:include fx:id="navbar" source="navbar.fxml"/>

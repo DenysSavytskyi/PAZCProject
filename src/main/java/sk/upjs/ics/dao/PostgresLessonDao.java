@@ -1,8 +1,10 @@
 package sk.upjs.ics.dao;
 
 import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.dao.EmptyResultDataAccessException;
 import sk.upjs.ics.entity.Lesson;
 import sk.upjs.ics.exception.BadRequestException;
+import sk.upjs.ics.exception.NotFoundException;
 
 import java.util.List;
 
@@ -33,12 +35,16 @@ public class PostgresLessonDao implements LessonDao {
     @Override
     public Lesson findById(Long id) {
         String sql = "SELECT * FROM lesson WHERE id = ?";
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), id);
+        try {
+            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), id);
+        } catch (EmptyResultDataAccessException e) {
+            throw new NotFoundException("Lesson with id " + id + " not found");
+        }
     }
 
     @Override
     public List<Lesson> findAll() {
-        String sql = "SELECT * FROM lesson";
+        String sql = "SELECT * FROM lesson ORDER BY id";
         return jdbcOperations.query(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""));
     }
 
@@ -53,8 +59,12 @@ public class PostgresLessonDao implements LessonDao {
                  WHERE id = ?
                  RETURNING *
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
-                lesson.algorithmId(), lesson.title(), lesson.contentText(), lesson.id());
+        try {
+            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
+                    lesson.algorithmId(), lesson.title(), lesson.contentText(), lesson.id());
+        } catch (EmptyResultDataAccessException e) {
+            throw new NotFoundException("Lesson with id " + lesson.id() + " not found");
+        }
     }
 
     @Override
@@ -63,12 +73,16 @@ public class PostgresLessonDao implements LessonDao {
             throw new BadRequestException("Lesson or ID cannot be null");
         }
         String sql = "DELETE FROM lesson WHERE id = ? RETURNING *";
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), lesson.id());
+        try {
+            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), lesson.id());
+        } catch (EmptyResultDataAccessException e) {
+            throw new NotFoundException("Lesson with id " + lesson.id() + " not found");
+        }
     }
 
     @Override
     public List<Lesson> findByAlgorithmId(Long algorithmId) {
-        String sql = "SELECT * FROM lesson WHERE algorithm_id = ?";
+        String sql = "SELECT * FROM lesson WHERE algorithm_id = ? ORDER BY id";
         return jdbcOperations.query(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), algorithmId);
     }
 }

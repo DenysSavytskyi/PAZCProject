@@ -1,8 +1,10 @@
 package sk.upjs.ics.dao;
 
 import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.dao.EmptyResultDataAccessException;
 import sk.upjs.ics.entity.Hint;
 import sk.upjs.ics.exception.BadRequestException;
+import sk.upjs.ics.exception.NotFoundException;
 
 import java.util.List;
 
@@ -33,12 +35,16 @@ public class PostgresHintDao implements HintDao {
     @Override
     public Hint findById(Long id) {
         String sql = "SELECT * FROM hint WHERE id = ?";
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""), id);
+        try {
+            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""), id);
+        } catch (EmptyResultDataAccessException e) {
+            throw new NotFoundException("Hint with id " + id + " not found");
+        }
     }
 
     @Override
     public List<Hint> findAll() {
-        String sql = "SELECT * FROM hint";
+        String sql = "SELECT * FROM hint ORDER BY id";
         return jdbcOperations.query(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""));
     }
 
@@ -53,8 +59,12 @@ public class PostgresHintDao implements HintDao {
                  WHERE id = ?
                  RETURNING *
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""),
-                hint.challengeId(), hint.hintText(), hint.costPoints(), hint.id());
+        try {
+            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""),
+                    hint.challengeId(), hint.hintText(), hint.costPoints(), hint.id());
+        } catch (EmptyResultDataAccessException e) {
+            throw new NotFoundException("Hint with id " + hint.id() + " not found");
+        }
     }
 
     @Override
@@ -63,12 +73,16 @@ public class PostgresHintDao implements HintDao {
             throw new BadRequestException("Hint or ID cannot be null");
         }
         String sql = "DELETE FROM hint WHERE id = ? RETURNING *";
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""), hint.id());
+        try {
+            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""), hint.id());
+        } catch (EmptyResultDataAccessException e) {
+            throw new NotFoundException("Hint with id " + hint.id() + " not found");
+        }
     }
 
     @Override
     public List<Hint> findByChallengeId(Long challengeId) {
-        String sql = "SELECT * FROM hint WHERE challenge_id = ?";
+        String sql = "SELECT * FROM hint WHERE challenge_id = ? ORDER BY cost_points, id";
         return jdbcOperations.query(sql, (rs, rowNum) -> Hint.fromResultSet(rs, ""), challengeId);
     }
 }
