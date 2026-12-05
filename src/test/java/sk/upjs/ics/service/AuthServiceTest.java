@@ -61,7 +61,8 @@ class AuthServiceTest {
     void registerStoresHashedPasswordAndSignsUserIn() {
         when(userDao.create(any(User.class))).thenAnswer(invocation -> {
             User candidate = invocation.getArgument(0);
-            return candidate.withId(15L);
+            return new User(15L, candidate.achievements(), candidate.attempts(), candidate.username(),
+                    candidate.passwordHash(), candidate.totalScore(), candidate.createdAt(), candidate.isAdmin());
         });
 
         User created = authService.register("new_user", "secret1", "secret1");

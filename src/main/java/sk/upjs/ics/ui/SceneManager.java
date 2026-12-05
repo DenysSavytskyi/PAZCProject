@@ -6,13 +6,17 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import sk.upjs.ics.config.I18n;
 import sk.upjs.ics.config.ThemeManager;
+import sk.upjs.ics.entity.Algorithm;
 
 import java.io.IOException;
+import java.util.function.Consumer;
 
 public final class SceneManager {
 
     private static Stage stage;
     private static String currentView;
+    private static Consumer<Object> currentInitializer = controller -> {
+    };
 
     private SceneManager() {
     }
@@ -32,9 +36,17 @@ public final class SceneManager {
         show("algorithms");
     }
 
+    public static void showLesson(Algorithm algorithm) {
+        show("lesson", controller -> initializeAlgorithmView(controller, algorithm));
+    }
+
+    public static void showChallenges(Algorithm algorithm) {
+        show("challenges", controller -> initializeAlgorithmView(controller, algorithm));
+    }
+
     public static void reload() {
         if (currentView != null) {
-            show(currentView);
+            show(currentView, currentInitializer);
         }
     }
 
@@ -45,6 +57,11 @@ public final class SceneManager {
     }
 
     private static void show(String viewName) {
+        show(viewName, controller -> {
+        });
+    }
+
+    private static void show(String viewName, Consumer<Object> initializeController) {
         try {
             FXMLLoader loader = new FXMLLoader(
                     SceneManager.class.getResource("/fxml/" + viewName + ".fxml"),
@@ -57,8 +74,17 @@ public final class SceneManager {
             stage.setScene(scene);
             stage.setTitle(I18n.get("app.title"));
             currentView = viewName;
+            currentInitializer = initializeController;
+            initializeController.accept(loader.getController());
         } catch (IOException e) {
             throw new IllegalStateException("Unable to load " + viewName + " view", e);
         }
+    }
+
+    private static void initializeAlgorithmView(Object controller, Algorithm algorithm) {
+        if (!(controller instanceof AlgorithmInitializable initializable)) {
+            throw new IllegalStateException("View controller must implement AlgorithmInitializable");
+        }
+        initializable.init(algorithm);
     }
 }

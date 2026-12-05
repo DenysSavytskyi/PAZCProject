@@ -49,7 +49,7 @@ public class PostgresUserDao implements UserDao {
 
     private static final String ACHIEVEMENT_SELECT = """
             SELECT ua.user_id AS ua_user_id, ua.unlocked_at AS ua_unlocked_at,
-                   a.id AS ach_id, a.name AS ach_name, a.description AS ach_text, a.criteria AS ach_criteria
+                   a.id AS ach_id, a.name AS ach_name, a.description AS ach_description, a.criteria AS ach_criteria
             FROM user_achievement ua
             JOIN achievement a ON a.id = ua.achievement_id
             """;

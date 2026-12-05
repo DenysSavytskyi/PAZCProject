@@ -35,7 +35,7 @@ public final class AppConfig {
         if (explicit != null) {
             return explicit;
         }
-        return "jdbc:postgresql://" + get("DB_HOST", "localhost") + ":" + get("DB_PORT", "5432")
+        return "jdbc:postgresql://" + get("DB_HOST", "localhost") + ":" + get("DB_PORT", "5433")
                 + "/" + get("DB_NAME", "cryptoedu");
     }
 
