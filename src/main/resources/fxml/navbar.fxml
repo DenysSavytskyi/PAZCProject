@@ -6,7 +6,7 @@
 
 <!-- Top navigation bar, included by every main window. -->
 <HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="sk.upjs.ciphertrainer.controller.NavbarController"
+      fx:controller="sk.upjs.ics.controller.NavbarController"
       styleClass="navbar" alignment="CENTER_LEFT" spacing="6">
     <padding>
         <Insets top="10" right="20" bottom="10" left="20"/>

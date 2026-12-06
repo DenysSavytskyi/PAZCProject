@@ -1,11 +1,8 @@
 package sk.upjs.ics.dao;
 
 import org.springframework.jdbc.core.JdbcOperations;
-import org.springframework.dao.EmptyResultDataAccessException;
 import sk.upjs.ics.entity.Algorithm;
-import sk.upjs.ics.entity.AlgorithmType;
 import sk.upjs.ics.exception.BadRequestException;
-import sk.upjs.ics.exception.NotFoundException;
 
 import java.util.List;
 
@@ -29,17 +26,13 @@ public class PostgresAlgorithmDao implements AlgorithmDao {
                 VALUES (?, ?::algorithm_type) 
                 RETURNING id, name, type
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.name(), algorithm.type().name());
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.name(), algorithm.type().name());
     }
 
     @Override
     public Algorithm findById(Long algorithmId) {
         String sql = "SELECT id, name, type FROM algorithm WHERE id = ?";
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithmId);
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Algorithm with id " + algorithmId + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithmId);
     }
 
     @Override
@@ -59,11 +52,7 @@ public class PostgresAlgorithmDao implements AlgorithmDao {
                 WHERE id = ? 
                 RETURNING id, name, type
                 """;
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.name(), algorithm.type().name(), algorithm.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Algorithm with id " + algorithm.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.name(), algorithm.type().name(), algorithm.id());
     }
 
     @Override
@@ -76,10 +65,6 @@ public class PostgresAlgorithmDao implements AlgorithmDao {
                  WHERE id = ?
                  RETURNING id, name, type
                 """;
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Algorithm with id " + algorithm.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Algorithm.fromResultSet(rs, ""), algorithm.id());
     }
 }

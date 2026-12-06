@@ -6,90 +6,49 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import sk.upjs.ics.config.I18n;
-import sk.upjs.ics.dao.DaoFactory;
 import sk.upjs.ics.exception.BadRequestException;
 import sk.upjs.ics.service.AuthService;
 import sk.upjs.ics.ui.SceneManager;
+import sk.upjs.ics.ui.UiUtils;
 
-public final class LoginController {
+public class LoginController {
 
-    @FXML
-    private Label titleLabel;
-    @FXML
-    private TextField usernameField;
-    @FXML
-    private PasswordField passwordField;
-    @FXML
-    private PasswordField confirmPasswordField;
-    @FXML
-    private Label errorLabel;
-    @FXML
-    private Button submitButton;
-    @FXML
-    private Button toggleModeButton;
+    @FXML private Label titleLabel;
+    @FXML private TextField usernameField;
+    @FXML private PasswordField passwordField;
+    @FXML private PasswordField confirmPasswordField;
+    @FXML private Label errorLabel;
+    @FXML private Button submitButton;
+    @FXML private Button toggleModeButton;
 
-    private AuthService authService;
-    private boolean registerMode;
-
-    @FXML
-    private void initialize() {
-        hideError();
-        setRegisterMode(false);
-    }
+    private boolean registerMode = false;
 
     @FXML
     private void onToggleMode() {
-        setRegisterMode(!registerMode);
-        hideError();
+        registerMode = !registerMode;
+        UiUtils.setShown(confirmPasswordField, registerMode);
+        UiUtils.hideMessage(errorLabel);
+        titleLabel.setText(I18n.get(registerMode ? "login.title.register" : "login.title.signIn"));
+        submitButton.setText(I18n.get(registerMode ? "login.register" : "login.signIn"));
+        toggleModeButton.setText(I18n.get(registerMode ? "login.haveAccount" : "login.noAccount"));
     }
 
     @FXML
     private void onSubmit() {
-        String username = usernameField.getText();
-        String password = passwordField.getText();
-        String confirmation = confirmPasswordField.getText();
-        if (isBlank(username) || isBlank(password) || (registerMode && isBlank(confirmation))) {
-            showError("login.error.empty");
-            return;
-        }
-
+        UiUtils.hideMessage(errorLabel);
         try {
-            if (authService == null) {
-                authService = new AuthService(DaoFactory.INSTANCE.getUserDao());
-            }
+            AuthService auth = AuthService.create();
             if (registerMode) {
-                authService.register(username, password, confirmation);
+                auth.register(usernameField.getText(), passwordField.getText(), confirmPasswordField.getText());
             } else {
-                authService.login(username, password);
+                auth.login(usernameField.getText(), passwordField.getText());
             }
             SceneManager.showAlgorithms();
         } catch (BadRequestException e) {
-            showError(e.messageKey() == null ? "login.error.invalid" : e.messageKey());
+            UiUtils.showMessage(errorLabel, e.messageKey() != null ? I18n.get(e.messageKey()) : e.getMessage(), true);
+        } catch (RuntimeException e) {
+            // typically: the database is not running or the connection settings are wrong
+            UiUtils.showMessage(errorLabel, I18n.get("login.error.database"), true);
         }
-    }
-
-    private void setRegisterMode(boolean enabled) {
-        registerMode = enabled;
-        confirmPasswordField.setVisible(enabled);
-        confirmPasswordField.setManaged(enabled);
-        titleLabel.setText(I18n.get(enabled ? "login.title.register" : "login.title.signIn"));
-        submitButton.setText(I18n.get(enabled ? "login.register" : "login.signIn"));
-        toggleModeButton.setText(I18n.get(enabled ? "login.haveAccount" : "login.noAccount"));
-    }
-
-    private void showError(String messageKey) {
-        errorLabel.setText(I18n.get(messageKey));
-        errorLabel.setVisible(true);
-        errorLabel.setManaged(true);
-    }
-
-    private void hideError() {
-        errorLabel.setText("");
-        errorLabel.setVisible(false);
-        errorLabel.setManaged(false);
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
     }
 }

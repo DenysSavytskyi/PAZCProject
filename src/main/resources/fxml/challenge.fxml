@@ -6,7 +6,7 @@
 
 <!-- Window 5: solving a challenge (focus mode: no navbar, only Exit). Implemented by ChallengeController (Disposable). -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="sk.upjs.ciphertrainer.controller.ChallengeController"
+            fx:controller="sk.upjs.ics.controller.ChallengeController"
             styleClass="view-root">
     <top>
         <HBox styleClass="navbar" alignment="CENTER_LEFT" spacing="12">

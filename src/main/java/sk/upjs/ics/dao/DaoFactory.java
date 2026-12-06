@@ -3,13 +3,19 @@ package sk.upjs.ics.dao;
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import sk.upjs.ics.config.AppConfig;
 
 import javax.sql.DataSource;
 
+/** Factory pattern: the only place that knows how DAOs are created. Connection settings come from AppConfig. */
 public enum DaoFactory {
     INSTANCE;
 
+    private HikariDataSource dataSource;
+    private JdbcOperations jdbcOperations;
+    private TransactionTemplate transactionTemplate;
     private UserDao userDao;
     private LessonDao lessonDao;
     private AttemptDao attemptDao;
@@ -17,89 +23,92 @@ public enum DaoFactory {
     private ChallengeDao challengeDao;
     private AchievementDao achievementDao;
     private AlgorithmDao algorithmDao;
-    private JdbcOperations jdbcOperations;
-    private HikariDataSource dataSource;
 
-    public DataSource getDataSource() {
+    public synchronized DataSource getDataSource() {
         if (dataSource == null) {
-            dataSource = new HikariDataSource();
-            dataSource.setMaximumPoolSize(AppConfig.poolSize());
-            dataSource.setJdbcUrl(AppConfig.jdbcUrl());
-            dataSource.setUsername(AppConfig.dbUser());
-            dataSource.setPassword(AppConfig.dbPassword());
+            HikariDataSource ds = new HikariDataSource();      // internal connection pool (course requirement)
+            ds.setJdbcUrl(AppConfig.jdbcUrl());
+            ds.setUsername(AppConfig.dbUser());
+            ds.setPassword(AppConfig.dbPassword());
+            ds.setMaximumPoolSize(AppConfig.poolSize());
+            dataSource = ds;
         }
         return dataSource;
     }
 
-    public JdbcOperations getJdbcOperations() {
-        if (this.jdbcOperations == null) {
-            this.jdbcOperations = new JdbcTemplate(getDataSource()) {
-            };
+    public synchronized JdbcOperations getJdbcOperations() {
+        if (jdbcOperations == null) {
+            jdbcOperations = new JdbcTemplate(getDataSource());
         }
-        return this.jdbcOperations;
+        return jdbcOperations;
     }
 
-    public UserDao getUserDao() {
-        if (this.userDao == null) {
-            this.userDao = new PostgresUserDao(getJdbcOperations());
+    /** For operations that must be atomic (e.g. "solve a challenge": attempt + score + achievements). */
+    public synchronized TransactionTemplate getTransactionTemplate() {
+        if (transactionTemplate == null) {
+            transactionTemplate = new TransactionTemplate(new DataSourceTransactionManager(getDataSource()));
         }
-        return this.userDao;
+        return transactionTemplate;
     }
 
-    public LessonDao getLessonDao() {
-        if (this.lessonDao == null) {
-            this.lessonDao = new PostgresLessonDao(getJdbcOperations());
+    public synchronized UserDao getUserDao() {
+        if (userDao == null) {
+            userDao = new PostgresUserDao(getJdbcOperations());
         }
-        return this.lessonDao;
+        return userDao;
     }
 
-    public AttemptDao getAttemptDao() {
-        if (this.attemptDao == null) {
-            this.attemptDao = new PostgresAttemptDao(getJdbcOperations());
+    public synchronized LessonDao getLessonDao() {
+        if (lessonDao == null) {
+            lessonDao = new PostgresLessonDao(getJdbcOperations());
         }
-        return this.attemptDao;
+        return lessonDao;
     }
 
-    public HintDao getHintDao() {
-        if (this.hintDao == null) {
-            this.hintDao = new PostgresHintDao(getJdbcOperations());
+    public synchronized AttemptDao getAttemptDao() {
+        if (attemptDao == null) {
+            attemptDao = new PostgresAttemptDao(getJdbcOperations());
         }
-        return this.hintDao;
+        return attemptDao;
     }
 
-    public ChallengeDao getChallengeDao() {
-        if (this.challengeDao == null) {
-            this.challengeDao = new PostgresChallengeDao(getJdbcOperations());
+    public synchronized HintDao getHintDao() {
+        if (hintDao == null) {
+            hintDao = new PostgresHintDao(getJdbcOperations());
         }
-        return this.challengeDao;
+        return hintDao;
     }
 
-    public AchievementDao getAchievementDao() {
-        if (this.achievementDao == null) {
-            this.achievementDao = new PostgresAchievementDao(getJdbcOperations());
+    public synchronized ChallengeDao getChallengeDao() {
+        if (challengeDao == null) {
+            challengeDao = new PostgresChallengeDao(getJdbcOperations());
         }
-        return this.achievementDao;
+        return challengeDao;
     }
 
-    public AlgorithmDao getAlgorithmDao() {
-        if (this.algorithmDao == null) {
-            this.algorithmDao = new PostgresAlgorithmDao(getJdbcOperations());
+    public synchronized AchievementDao getAchievementDao() {
+        if (achievementDao == null) {
+            achievementDao = new PostgresAchievementDao(getJdbcOperations());
         }
-        return this.algorithmDao;
+        return achievementDao;
     }
 
-    public void close() {
+    public synchronized AlgorithmDao getAlgorithmDao() {
+        if (algorithmDao == null) {
+            algorithmDao = new PostgresAlgorithmDao(getJdbcOperations());
+        }
+        return algorithmDao;
+    }
+
+    /** Closes the connection pool (call from Application.stop()). */
+    public synchronized void close() {
         if (dataSource != null) {
             dataSource.close();
             dataSource = null;
             jdbcOperations = null;
-            userDao = null;
-            lessonDao = null;
-            attemptDao = null;
-            hintDao = null;
-            challengeDao = null;
-            achievementDao = null;
-            algorithmDao = null;
+            transactionTemplate = null;
+            userDao = null; lessonDao = null; attemptDao = null; hintDao = null;
+            challengeDao = null; achievementDao = null; algorithmDao = null;
         }
     }
 }

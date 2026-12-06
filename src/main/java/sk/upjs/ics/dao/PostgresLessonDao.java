@@ -1,10 +1,8 @@
 package sk.upjs.ics.dao;
 
 import org.springframework.jdbc.core.JdbcOperations;
-import org.springframework.dao.EmptyResultDataAccessException;
 import sk.upjs.ics.entity.Lesson;
 import sk.upjs.ics.exception.BadRequestException;
-import sk.upjs.ics.exception.NotFoundException;
 
 import java.util.List;
 
@@ -28,18 +26,14 @@ public class PostgresLessonDao implements LessonDao {
                  VALUES (?, ?, ?)
                  RETURNING *
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
                 lesson.algorithmId(), lesson.title(), lesson.contentText());
     }
 
     @Override
     public Lesson findById(Long id) {
         String sql = "SELECT * FROM lesson WHERE id = ?";
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), id);
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Lesson with id " + id + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), id);
     }
 
     @Override
@@ -59,12 +53,8 @@ public class PostgresLessonDao implements LessonDao {
                  WHERE id = ?
                  RETURNING *
                 """;
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
-                    lesson.algorithmId(), lesson.title(), lesson.contentText(), lesson.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Lesson with id " + lesson.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""),
+                lesson.algorithmId(), lesson.title(), lesson.contentText(), lesson.id());
     }
 
     @Override
@@ -73,11 +63,7 @@ public class PostgresLessonDao implements LessonDao {
             throw new BadRequestException("Lesson or ID cannot be null");
         }
         String sql = "DELETE FROM lesson WHERE id = ? RETURNING *";
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), lesson.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Lesson with id " + lesson.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Lesson.fromResultSet(rs, ""), lesson.id());
     }
 
     @Override

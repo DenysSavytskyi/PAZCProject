@@ -6,7 +6,7 @@
 
 <!-- Window 4: list of challenges of one algorithm. -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="sk.upjs.ciphertrainer.controller.ChallengesController"
+            fx:controller="sk.upjs.ics.controller.ChallengesController"
             styleClass="view-root">
     <top>
         <fx:include fx:id="navbar" source="navbar.fxml"/>

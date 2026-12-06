@@ -7,169 +7,109 @@ import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Tooltip;
-import javafx.scene.input.MouseButton;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import sk.upjs.ics.config.I18n;
-import sk.upjs.ics.dao.AlgorithmDao;
 import sk.upjs.ics.dao.DaoFactory;
 import sk.upjs.ics.entity.Algorithm;
 import sk.upjs.ics.entity.AlgorithmType;
+import sk.upjs.ics.ui.NavItem;
 import sk.upjs.ics.ui.SceneManager;
+import sk.upjs.ics.ui.UiUtils;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 
-public final class AlgorithmsController {
+/** Window 2: algorithm menu - live search by name, filter by type, sorting. */
+public class AlgorithmsController {
 
-    @FXML
-    private TextField searchField;
-    @FXML
-    private ComboBox<AlgorithmType> typeCombo;
-    @FXML
-    private ComboBox<String> sortCombo;
-    @FXML
-    private Label resultCountLabel;
-    @FXML
-    private FlowPane cardsPane;
-    @FXML
-    private Label emptyLabel;
+    private static final String ALL = "ALL";                 // the "all types" entry of the type filter
 
-    private final AlgorithmDao algorithmDao = DaoFactory.INSTANCE.getAlgorithmDao();
-    private final ObservableList<Algorithm> algorithms = FXCollections.observableArrayList();
-    private FilteredList<Algorithm> filteredAlgorithms;
-    private SortedList<Algorithm> sortedAlgorithms;
+    @FXML private NavbarController navbarController;
+    @FXML private TextField searchField;
+    @FXML private ComboBox<Object> typeCombo;                 // ALL or an AlgorithmType
+    @FXML private ComboBox<String> sortCombo;                 // "name" or "type"
+    @FXML private Label resultCountLabel;
+    @FXML private FlowPane cardsPane;
+    @FXML private Label emptyLabel;
+
+    private FilteredList<Algorithm> filtered;
+    private SortedList<Algorithm> sorted;
 
     @FXML
     private void initialize() {
-        configureTypeCombo();
-        configureSortCombo();
+        navbarController.setActive(NavItem.ALGORITHMS);
 
-        algorithms.setAll(algorithmDao.findAll());
-        filteredAlgorithms = new FilteredList<>(algorithms);
-        sortedAlgorithms = new SortedList<>(filteredAlgorithms);
+        ObservableList<Algorithm> all = FXCollections.observableArrayList(DaoFactory.INSTANCE.getAlgorithmDao().findAll());
+        filtered = new FilteredList<>(all);
+        sorted = new SortedList<>(filtered);
 
-        searchField.textProperty().addListener((observable, oldValue, newValue) -> updateView());
-        typeCombo.valueProperty().addListener((observable, oldValue, newValue) -> updateView());
-        sortCombo.valueProperty().addListener((observable, oldValue, newValue) -> updateView());
-        updateView();
-    }
-
-    private void configureTypeCombo() {
+        typeCombo.getItems().add(ALL);
+        typeCombo.getItems().addAll((Object[]) AlgorithmType.values());
         typeCombo.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(AlgorithmType type) {
-                return type == null ? I18n.get("filter.all") : I18n.get("type." + type.name());
+            @Override public String toString(Object o) {
+                return o instanceof AlgorithmType t ? I18n.get("type." + t.name()) : I18n.get("filter.all");
             }
-
-            @Override
-            public AlgorithmType fromString(String value) {
-                return null;
-            }
+            @Override public Object fromString(String s) { return ALL; }
         });
-        typeCombo.setCellFactory(list -> new ListCell<>() {
-            @Override
-            protected void updateItem(AlgorithmType type, boolean empty) {
-                super.updateItem(type, empty);
-                setText(empty ? null : typeCombo.getConverter().toString(type));
-            }
-        });
-        typeCombo.getItems().clear();
-        typeCombo.getItems().add(null);
-        typeCombo.getItems().addAll(AlgorithmType.values());
-        typeCombo.getSelectionModel().selectFirst();
-    }
+        typeCombo.setValue(ALL);
 
-    private void configureSortCombo() {
+        sortCombo.getItems().addAll("name", "type");
         sortCombo.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(String value) {
-                return value == null ? "" : I18n.get("sort." + value);
-            }
+            @Override public String toString(String key) { return key == null ? "" : I18n.get("sort." + key); }
+            @Override public String fromString(String s) { return "name"; }
+        });
+        sortCombo.setValue("name");
 
-            @Override
-            public String fromString(String value) {
-                return null;
-            }
-        });
-        sortCombo.setCellFactory(list -> new ListCell<>() {
-            @Override
-            protected void updateItem(String value, boolean empty) {
-                super.updateItem(value, empty);
-                setText(empty ? null : sortCombo.getConverter().toString(value));
-            }
-        });
-        sortCombo.setButtonCell(new ListCell<>() {
-            @Override
-            protected void updateItem(String value, boolean empty) {
-                super.updateItem(value, empty);
-                setText(empty ? null : sortCombo.getConverter().toString(value));
-            }
-        });
-        sortCombo.getItems().setAll("name", "type");
-        sortCombo.getSelectionModel().select("name");
+        searchField.textProperty().addListener((o, a, b) -> refresh());
+        typeCombo.valueProperty().addListener((o, a, b) -> refresh());
+        sortCombo.valueProperty().addListener((o, a, b) -> refresh());
+        refresh();
     }
 
-    private void updateView() {
-        String query = searchField.getText() == null
-                ? ""
-                : searchField.getText().trim().toLowerCase(Locale.ROOT);
-        AlgorithmType selectedType = typeCombo.getValue();
+    private void refresh() {
+        String text = searchField.getText() == null ? "" : searchField.getText().strip().toLowerCase(Locale.ROOT);
+        Object type = typeCombo.getValue();
+        filtered.setPredicate(a -> a.name().toLowerCase(Locale.ROOT).contains(text)
+                && (!(type instanceof AlgorithmType t) || a.type() == t));
+        Comparator<Algorithm> byName = Comparator.comparing(a -> a.name().toLowerCase(Locale.ROOT));
+        sorted.setComparator("type".equals(sortCombo.getValue())
+                ? Comparator.comparing(Algorithm::type).thenComparing(byName)
+                : byName);
 
-        filteredAlgorithms.setPredicate(algorithm ->
-                (selectedType == null || algorithm.type() == selectedType)
-                        && algorithm.name().toLowerCase(Locale.ROOT).contains(query));
-
-        sortedAlgorithms.setComparator(comparatorFor(sortCombo.getValue()));
-        cardsPane.getChildren().setAll(sortedAlgorithms.stream().map(this::createCard).toList());
-        resultCountLabel.setText(I18n.get("algorithms.count", sortedAlgorithms.size()));
-        emptyLabel.setVisible(sortedAlgorithms.isEmpty());
-        emptyLabel.setManaged(sortedAlgorithms.isEmpty());
-    }
-
-    private Comparator<Algorithm> comparatorFor(String sortBy) {
-        if ("type".equals(sortBy)) {
-            return Comparator.comparing(
-                    (Algorithm algorithm) -> I18n.get("type." + algorithm.type().name()),
-                    String.CASE_INSENSITIVE_ORDER
-            ).thenComparing(Algorithm::name, String.CASE_INSENSITIVE_ORDER);
+        cardsPane.getChildren().clear();
+        for (Algorithm algorithm : sorted) {
+            cardsPane.getChildren().add(createCard(algorithm));
         }
-        return Comparator.comparing(Algorithm::name, String.CASE_INSENSITIVE_ORDER);
+        resultCountLabel.setText(I18n.get("algorithms.count", sorted.size()));
+        UiUtils.setShown(emptyLabel, sorted.isEmpty());
     }
 
     private VBox createCard(Algorithm algorithm) {
-        VBox card = new VBox(10);
-        card.getStyleClass().add("algorithm-card");
-
         Label name = new Label(algorithm.name());
         name.getStyleClass().add("section-title");
         name.setWrapText(true);
 
-        Label type = new Label(I18n.get("type." + algorithm.type().name()));
-        type.getStyleClass().add("badge");
-        type.getStyleClass().add("badge-" + algorithm.type().name());
+        Label badge = new Label(I18n.get("type." + algorithm.type().name()));
+        badge.getStyleClass().addAll("badge", "badge-" + algorithm.type().name());
 
         Label description = new Label(I18n.get("type." + algorithm.type().name() + ".desc"));
         description.getStyleClass().add("muted");
         description.setWrapText(true);
 
-        card.getChildren().addAll(name, type, description);
-        card.setAccessibleText(name.getText() + " - " + type.getText());
-        Tooltip.install(card, new Tooltip(I18n.get("algorithms.open")));
-        card.setOnMouseClicked(event -> {
-            if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 1) {
-                openAlgorithm(algorithm);
-            }
-        });
+        VBox card = new VBox(name, badge, description);
+        card.getStyleClass().add("algorithm-card");
+        card.setOnMouseClicked(event -> open(algorithm));
         return card;
     }
 
-    private void openAlgorithm(Algorithm algorithm) {
-        if (DaoFactory.INSTANCE.getLessonDao().findByAlgorithmId(algorithm.id()).isEmpty()) {
+    /** A lesson exists -> open it, otherwise go straight to the challenges. */
+    private void open(Algorithm algorithm) {
+        List<?> lessons = DaoFactory.INSTANCE.getLessonDao().findByAlgorithmId(algorithm.id());
+        if (lessons.isEmpty()) {
             SceneManager.showChallenges(algorithm);
         } else {
             SceneManager.showLesson(algorithm);

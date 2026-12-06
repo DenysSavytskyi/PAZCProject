@@ -6,7 +6,7 @@
 
 <!-- Window 7: profile + achievements. Achievement cards are added to achievementsPane by the controller. -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="sk.upjs.ciphertrainer.controller.AchievementsController"
+            fx:controller="sk.upjs.ics.controller.AchievementsController"
             styleClass="view-root">
     <top>
         <fx:include fx:id="navbar" source="navbar.fxml"/>

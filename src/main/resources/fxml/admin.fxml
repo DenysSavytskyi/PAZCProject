@@ -6,7 +6,7 @@
 
 <!-- Window 8: admin panel (algorithms / lessons / challenges + hints / achievements). Only for users with is_admin = true. -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="sk.upjs.ciphertrainer.controller.AdminController"
+            fx:controller="sk.upjs.ics.controller.AdminController"
             styleClass="view-root">
     <top>
         <fx:include fx:id="navbar" source="navbar.fxml"/>

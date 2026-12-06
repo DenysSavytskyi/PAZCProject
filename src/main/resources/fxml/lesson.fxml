@@ -6,7 +6,7 @@
 
 <!-- Window 3: lesson reader. lessonListBox is hidden by the controller when the algorithm has only one lesson. -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="sk.upjs.ciphertrainer.controller.LessonController"
+            fx:controller="sk.upjs.ics.controller.LessonController"
             styleClass="view-root">
     <top>
         <fx:include fx:id="navbar" source="navbar.fxml"/>

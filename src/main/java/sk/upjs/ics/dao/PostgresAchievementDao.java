@@ -1,10 +1,8 @@
 package sk.upjs.ics.dao;
 
 import org.springframework.jdbc.core.JdbcOperations;
-import org.springframework.dao.EmptyResultDataAccessException;
 import sk.upjs.ics.entity.Achievement;
 import sk.upjs.ics.exception.BadRequestException;
-import sk.upjs.ics.exception.NotFoundException;
 
 import java.util.List;
 
@@ -28,17 +26,13 @@ public class PostgresAchievementDao implements AchievementDao {
                  VALUES (?, ?, ?::jsonb)
                  RETURNING id, name, description, criteria
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.description(), achievement.criteria());
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.description(), achievement.criteria());
     }
 
     @Override
     public Achievement findById(Long id) {
         String sql = "SELECT id, name, description, criteria FROM achievement WHERE id = ?";
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), id);
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Achievement with id " + id + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), id);
     }
 
     @Override
@@ -58,11 +52,7 @@ public class PostgresAchievementDao implements AchievementDao {
                  WHERE id = ?
                  RETURNING id, name, description, criteria
                 """;
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.description(), achievement.criteria(), achievement.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Achievement with id " + achievement.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.name(), achievement.description(), achievement.criteria(), achievement.id());
     }
 
     @Override
@@ -75,10 +65,6 @@ public class PostgresAchievementDao implements AchievementDao {
                  WHERE id = ?
                  RETURNING id, name, description, criteria
                 """;
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Achievement with id " + achievement.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Achievement.fromResultSet(rs, ""), achievement.id());
     }
 }

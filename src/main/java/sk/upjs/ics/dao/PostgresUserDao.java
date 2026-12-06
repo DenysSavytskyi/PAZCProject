@@ -12,12 +12,7 @@ import sk.upjs.ics.exception.BadRequestException;
 import sk.upjs.ics.exception.NotFoundException;
 
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Reference implementation for the "difficult" DAO.

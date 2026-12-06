@@ -1,88 +1,67 @@
 package sk.upjs.ics.service;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import sk.upjs.ics.dao.UserDao;
+import sk.upjs.ics.dao.AbstractDaoTest;
 import sk.upjs.ics.entity.User;
 import sk.upjs.ics.exception.BadRequestException;
-import sk.upjs.ics.exception.NotFoundException;
 import sk.upjs.ics.session.Session;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
+import static org.junit.jupiter.api.Assertions.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+class AuthServiceTest extends AbstractDaoTest {
 
-class AuthServiceTest {
-
-    private UserDao userDao;
-    private AuthService authService;
-
-    @BeforeEach
-    void setUp() {
-        userDao = mock(UserDao.class);
-        authService = new AuthService(userDao);
-        Session.clear();
-    }
+    private final AuthService auth = new AuthService(userDao);
 
     @AfterEach
-    void tearDown() {
+    void logout() {
         Session.clear();
     }
 
-    @Test
-    void loginSetsSessionForValidCredentials() {
-        User user = user(12L, "demo", PasswordHasher.hash("demo123"));
-        when(userDao.findByUsername("demo")).thenReturn(user);
-
-        assertSame(user, authService.login("demo", "demo123"));
-        assertSame(user, Session.current());
+    private String keyOf(Runnable action) {
+        return assertThrows(BadRequestException.class, action::run).messageKey();
     }
 
     @Test
-    void loginDoesNotRevealWhetherUsernameExists() {
-        when(userDao.findByUsername("missing")).thenThrow(new NotFoundException("not found"));
-
-        BadRequestException error = assertThrows(
-                BadRequestException.class, () -> authService.login("missing", "wrong"));
-
-        assertEquals("login.error.invalid", error.messageKey());
+    void registerCreatesAUserWithAHashedPasswordAndLogsHimIn() {
+        User user = auth.register("alice_1", "secret123", "secret123");
+        assertEquals("alice_1", user.username());
+        assertNotEquals("secret123", user.passwordHash());
+        assertTrue(PasswordHasher.verify("secret123", user.passwordHash()));
+        assertFalse(user.isAdmin());
+        assertEquals(user.id(), Session.current().id());
     }
 
     @Test
-    void registerStoresHashedPasswordAndSignsUserIn() {
-        when(userDao.create(any(User.class))).thenAnswer(invocation -> {
-            User candidate = invocation.getArgument(0);
-            return new User(15L, candidate.achievements(), candidate.attempts(), candidate.username(),
-                    candidate.passwordHash(), candidate.totalScore(), candidate.createdAt(), candidate.isAdmin());
-        });
-
-        User created = authService.register("new_user", "secret1", "secret1");
-
-        assertEquals(15L, created.id());
-        assertTrue(PasswordHasher.verify("secret1", created.passwordHash()));
-        assertSame(created, Session.current());
+    void registerValidatesTheInput() {
+        assertEquals("login.error.empty", keyOf(() -> auth.register("", "secret123", "secret123")));
+        assertEquals("login.error.empty", keyOf(() -> auth.register("alice", "", "")));
+        assertEquals("login.error.usernameFormat", keyOf(() -> auth.register("a b", "secret123", "secret123")));
+        assertEquals("login.error.usernameFormat", keyOf(() -> auth.register("ab", "secret123", "secret123")));
+        assertEquals("login.error.passwordShort", keyOf(() -> auth.register("alice", "12345", "12345")));
+        assertEquals("login.error.passwordMismatch", keyOf(() -> auth.register("alice", "secret123", "secret124")));
     }
 
     @Test
-    void registerRejectsPasswordsThatDoNotMatch() {
-        BadRequestException error = assertThrows(
-                BadRequestException.class,
-                () -> authService.register("new_user", "secret1", "different"));
-
-        assertEquals("login.error.passwordMismatch", error.messageKey());
+    void registerRejectsADuplicateUsername() {
+        auth.register("alice", "secret123", "secret123");
+        assertEquals("login.error.exists", keyOf(() -> auth.register("alice", "other-pass", "other-pass")));
     }
 
-    private static User user(Long id, String username, String passwordHash) {
-        return new User(id, Map.of(), List.of(), username, passwordHash,
-                0, OffsetDateTime.now(), false);
+    @Test
+    void loginAcceptsTheRightPasswordOnly() {
+        auth.register("alice", "secret123", "secret123");
+        Session.clear();
+        assertEquals("alice", auth.login("alice", "secret123").username());
+        assertTrue(Session.isLoggedIn());
+        Session.clear();
+        assertEquals("login.error.invalid", keyOf(() -> auth.login("alice", "wrong-pass")));
+        assertFalse(Session.isLoggedIn());
+    }
+
+    @Test
+    void loginGivesTheSameAnswerForAnUnknownUser() {
+        assertEquals("login.error.invalid", keyOf(() -> auth.login("ghost", "secret123")));
+        assertEquals("login.error.empty", keyOf(() -> auth.login(" ", "x")));
     }
 }

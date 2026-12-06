@@ -1,10 +1,8 @@
 package sk.upjs.ics.dao;
 
 import org.springframework.jdbc.core.JdbcOperations;
-import org.springframework.dao.EmptyResultDataAccessException;
 import sk.upjs.ics.entity.Challenge;
 import sk.upjs.ics.exception.BadRequestException;
-import sk.upjs.ics.exception.NotFoundException;
 
 import java.util.List;
 
@@ -29,18 +27,14 @@ public class PostgresChallengeDao implements ChallengeDao {
                  VALUES (?, ?, ?, ?, ?)
                  RETURNING *
                 """;
-        return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""),
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""),
                 challenge.algorithmId(), challenge.cipherText(), challenge.plainText(), challenge.difficultyLevel(), challenge.rewardPoints());
     }
 
     @Override
     public Challenge findById(Long id) {
         String sql = "SELECT * FROM challenge WHERE id = ?";
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""), id);
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Challenge with id " + id + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""), id);
     }
 
     @Override
@@ -60,12 +54,8 @@ public class PostgresChallengeDao implements ChallengeDao {
                  WHERE id = ?
                  RETURNING *
                 """;
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""),
-                    challenge.algorithmId(), challenge.cipherText(), challenge.plainText(), challenge.difficultyLevel(), challenge.rewardPoints(), challenge.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Challenge with id " + challenge.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""),
+                challenge.algorithmId(), challenge.cipherText(), challenge.plainText(), challenge.difficultyLevel(), challenge.rewardPoints(), challenge.id());
     }
 
     @Override
@@ -78,11 +68,7 @@ public class PostgresChallengeDao implements ChallengeDao {
                  WHERE id = ?
                  RETURNING *
                 """;
-        try {
-            return jdbcOperations.queryForObject(sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""), challenge.id());
-        } catch (EmptyResultDataAccessException e) {
-            throw new NotFoundException("Challenge with id " + challenge.id() + " not found");
-        }
+        return DaoSupport.one(jdbcOperations, sql, (rs, rowNum) -> Challenge.fromResultSet(rs, ""), challenge.id());
     }
 
     @Override

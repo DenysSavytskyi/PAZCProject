@@ -6,7 +6,7 @@
 
 <!-- Window 6: my attempts (history + unsolved challenges). -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="sk.upjs.ciphertrainer.controller.AttemptsController"
+            fx:controller="sk.upjs.ics.controller.AttemptsController"
             styleClass="view-root">
     <top>
         <fx:include fx:id="navbar" source="navbar.fxml"/>
