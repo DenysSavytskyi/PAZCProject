@@ -40,4 +40,5 @@ build/
 ### Environment ###
 .env
 .envlocal
+src/main/resources/.properties
 src/main/resources/application.properties

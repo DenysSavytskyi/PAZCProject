@@ -1,24 +1,19 @@
-#   docker compose up -d                              -> uses the defaults below (works on a clean machine, no .env needed)
-#   docker compose --env-file .envlocal up -d         -> uses your local settings
-# The scripts in /docker-entrypoint-initdb.d run ONLY when the database is empty (first start), in ALPHABETICAL order,
-# therefore the files are mounted as 01-schema.sql and 02-data.sql (data.sql would otherwise start first and fail).
-# Reset the demo data:  docker compose down -v && docker compose up -d
 services:
   db:
     image: postgres:16
     container_name: crypto-edu-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB_NAME:-cryptoedu}
-      POSTGRES_USER: ${POSTGRES_USER:-cryptoedu}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cryptoedu}
+      POSTGRES_DB: cryptoedu
+      POSTGRES_USER: cryptoedu
+      POSTGRES_PASSWORD: cryptoedu
     ports:
       - "5433:5432"
     volumes:
       - ./src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./src/main/resources/db/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U cryptoedu -d cryptoedu"]
       interval: 3s
       timeout: 3s
       retries: 20
