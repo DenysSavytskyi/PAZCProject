@@ -1,6 +1,3 @@
--- CipherTrainer database schema (PostgreSQL 16).
--- NOTE: "user" is a reserved word in PostgreSQL, so the table name must always be quoted.
-
 CREATE TYPE "algorithm_type" AS ENUM (
 	'STREAM',
 	'SUBSTITUTION',

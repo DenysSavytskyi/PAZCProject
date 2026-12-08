@@ -1,4 +1,3 @@
--- CipherTrainer demo data. Runs after schema.sql (docker-entrypoint-initdb.d).
 -- Demo logins:  admin / admin123  (administrator)   demo / demo123  (regular user)
 -- Password format: saltHex:hashHex  (PBKDF2WithHmacSHA256, 65536 iterations, 256-bit key)
 
