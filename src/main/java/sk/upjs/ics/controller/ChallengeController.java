@@ -21,8 +21,10 @@ import sk.upjs.ics.ui.Dialogs;
 import sk.upjs.ics.ui.Disposable;
 import sk.upjs.ics.ui.SceneManager;
 import sk.upjs.ics.ui.UiUtils;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
-import java.util.List;
+import static java.util.stream.Collectors.toMap;
 
 /**
  * Window 5: solving a challenge. Opening it creates a NEW attempt; a running timer measures the time; the
@@ -43,7 +45,6 @@ public class ChallengeController implements Disposable {
     @FXML private Button submitButton;
     @FXML private Label rewardLabel;
     @FXML private Label estimatedLabel;
-    @FXML private Label hintCostLabel;
     @FXML private VBox hintsBox;
 
     private final ChallengeService challengeService = ChallengeService.create();
@@ -52,11 +53,11 @@ public class ChallengeController implements Disposable {
     private Algorithm algorithm;
     private Attempt attempt;
     private long startNanos;
-    private int hintsCost;
     private boolean alreadySolved;
     private boolean solved;
     private boolean closed;
     private Timeline timeline;
+    private Map<Hint, Boolean> hints;
 
     public void init(Challenge challenge) {
         this.challenge = challenge;
@@ -70,6 +71,10 @@ public class ChallengeController implements Disposable {
         difficultyLabel.setText(UiUtils.stars(challenge.difficultyLevel()));
         cipherArea.setText(challenge.cipherText());
         rewardLabel.setText(String.valueOf(challenge.rewardPoints()));
+        hints = challengeService.availableHints(challenge);
+        hints.forEach((hint, isUsed) -> {
+            System.out.println("Hint: " + hint.hintText() + ", used: " + isUsed);
+        });
         buildHints();
 
         try {
@@ -97,39 +102,47 @@ public class ChallengeController implements Disposable {
         int seconds = elapsedSeconds();
         timerLabel.setText(UiUtils.formatTime(seconds));
         estimatedLabel.setText(String.valueOf(ScoreCalculator.calculate(
-                challenge.rewardPoints(), challenge.difficultyLevel(), seconds, hintsCost, alreadySolved)));
+                challenge.rewardPoints(), challenge.difficultyLevel(), seconds, alreadySolved)));
     }
 
     private void buildHints() {
-        List<Hint> hints = DaoFactory.INSTANCE.getHintDao().findByChallengeId(challenge.id());
         hintsBox.getChildren().clear();
-        if (hints.isEmpty()) {
+        AtomicInteger i = new AtomicInteger(1);
+        int totalScore = DaoFactory.INSTANCE.getUserDao().findById(Session.current().id()).totalScore();
+        hints.forEach((hint, isUsed) -> {
+                if(isUsed) {
+                    Label element = new Label(hint.hintText());
+                    element.setWrapText(true);
+                    element.getStyleClass().add("muted");
+                    hintsBox.getChildren().add(element);
+                } else if(totalScore >= hint.costPoints()) {
+                    Button element = new Button(I18n.get("challenge.hint.reveal", i.getAndIncrement(), hint.costPoints()));
+                    element.setMaxWidth(Double.MAX_VALUE);
+                    element.setOnAction(event -> reveal(element, hint));
+                    hintsBox.getChildren().add(element);
+                }
+            });
+
+        if (hintsBox.getChildren().isEmpty()) {
             Label none = new Label(I18n.get("challenge.hint.none"));
             none.getStyleClass().add("muted");
             none.setWrapText(true);
             hintsBox.getChildren().add(none);
-            return;
-        }
-        for (int i = 0; i < hints.size(); i++) {
-            Hint hint = hints.get(i);
-            Button reveal = new Button(I18n.get("challenge.hint.reveal", i + 1, hint.costPoints()));
-            reveal.setMaxWidth(Double.MAX_VALUE);
-            reveal.setOnAction(event -> reveal(reveal, hint));
-            hintsBox.getChildren().add(reveal);
         }
     }
 
-    /** Replaces the button with the hint text; the cost of the hint is deducted from the points. */
     private void reveal(Button button, Hint hint) {
-        hintsCost += hint.costPoints();
-        hintCostLabel.setText(String.valueOf(hintsCost));
-        Label text = new Label(hint.hintText());
-        text.setWrapText(true);
-        text.getStyleClass().add("muted");
-        int index = hintsBox.getChildren().indexOf(button);
-        hintsBox.getChildren().set(index, text);
+        try {
+            DaoFactory.INSTANCE.getUserDao().addScore(Session.current().id(), -hint.costPoints());
+            hints.put(hint, true);
+        } catch (RuntimeException e) {
+            Dialogs.error(Dialogs.messageOf(e));
+            return;
+        }
+        buildHints();
         tick();
     }
+
 
     @FXML
     private void onSubmit() {
@@ -144,7 +157,7 @@ public class ChallengeController implements Disposable {
         int seconds = elapsedSeconds();
         ChallengeService.SolveResult result;
         try {
-            result = challengeService.submit(Session.current(), attempt, challenge, answer, seconds, hintsCost);
+            result = challengeService.submit(Session.current(), attempt, challenge, answer, seconds);
         } catch (RuntimeException e) {
             Dialogs.error(Dialogs.messageOf(e));
             return;

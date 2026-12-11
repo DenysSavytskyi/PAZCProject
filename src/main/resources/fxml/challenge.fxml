@@ -48,10 +48,6 @@
                     <Label text="%challenge.estimated" styleClass="muted"/>
                     <Label fx:id="estimatedLabel" styleClass="stat-accent"/>
                 </VBox>
-                <VBox spacing="2">
-                    <Label text="%challenge.hintCost" styleClass="muted"/>
-                    <Label fx:id="hintCostLabel" text="0" styleClass="stat-value"/>
-                </VBox>
                 <Separator/>
                 <Label text="%challenge.hints" styleClass="section-title"/>
                 <VBox fx:id="hintsBox" spacing="8"/>

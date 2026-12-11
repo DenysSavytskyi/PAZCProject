@@ -129,7 +129,7 @@ public class PostgresUserDao implements UserDao {
             updated = jdbcOperations.update(
                     "UPDATE \"user\" SET total_score = total_score + ? WHERE id = ?", delta, userId);
         } catch (DataIntegrityViolationException e) {
-            throw new BadRequestException("Total score cannot become negative");
+            throw new BadRequestException("User have not enough points to deduct");
         }
         if (updated == 0) {
             throw new NotFoundException("User with id " + userId + " not found");

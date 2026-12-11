@@ -13,10 +13,10 @@ public final class ScoreCalculator {
 
     /**
      * Full reward when solved within par time; then it falls linearly down to 50 % at 3 x par and stays there.
-     * Cost of the opened hints is subtracted; the result is never negative.
+     * the result is never negative.
      * A challenge the user has already solved before gives no points (anti-farming).
      */
-    public static int calculate(int reward, int difficulty, int seconds, int hintsCost, boolean alreadySolved) {
+    public static int calculate(int reward, int difficulty, int seconds, boolean alreadySolved) {
         if (alreadySolved) {
             return 0;
         }
@@ -24,7 +24,7 @@ public final class ScoreCalculator {
         double factor = seconds <= par
                 ? 1.0
                 : Math.max(0.5, 1.0 - 0.5 * (seconds - par) / (2.0 * par));
-        long points = Math.round(reward * factor) - hintsCost;
+        long points = Math.round(reward * factor);
         return (int) Math.max(0, points);
     }
 }

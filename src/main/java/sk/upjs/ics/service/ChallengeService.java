@@ -4,12 +4,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 import sk.upjs.ics.dao.AttemptDao;
 import sk.upjs.ics.dao.DaoFactory;
 import sk.upjs.ics.dao.UserDao;
-import sk.upjs.ics.entity.Achievement;
-import sk.upjs.ics.entity.Attempt;
-import sk.upjs.ics.entity.Challenge;
-import sk.upjs.ics.entity.User;
+import sk.upjs.ics.entity.*;
+import sk.upjs.ics.session.Session;
 
 import java.util.List;
+import java.util.Map;
+
+import static java.util.stream.Collectors.toMap;
 
 public class ChallengeService {
 
@@ -52,7 +53,7 @@ public class ChallengeService {
      * Wrong answer: nothing is written, the attempt continues.
      * Right answer: attempt + score + achievements are written in ONE transaction (all or nothing).
      */
-    public SolveResult submit(User user, Attempt attempt, Challenge challenge, String answer, int seconds, int hintsCost) {
+    public SolveResult submit(User user, Attempt attempt, Challenge challenge, String answer, int seconds) {
         if (!AnswerChecker.matches(challenge.plainText(), answer)) {
             return SolveResult.wrong();
         }
@@ -60,7 +61,7 @@ public class ChallengeService {
             // must be read BEFORE markSolved, otherwise every challenge would look "already solved"
             boolean alreadySolved = attemptDao.findSolvedChallengeIds(user.id()).contains(challenge.id());
             int points = ScoreCalculator.calculate(challenge.rewardPoints(), challenge.difficultyLevel(),
-                    seconds, hintsCost, alreadySolved);
+                    seconds, alreadySolved);
             attemptDao.markSolved(attempt.id(), seconds);
             if (points > 0) {
                 userDao.addScore(user.id(), points);
@@ -69,5 +70,12 @@ public class ChallengeService {
             List<Achievement> unlocked = achievementService.unlockNew(fresh);
             return new SolveResult(true, points, alreadySolved, unlocked);
         });
+    }
+
+    public Map<Hint, Boolean> availableHints(Challenge challenge) {
+        List<Hint> hints = DaoFactory.INSTANCE.getHintDao().findByChallengeId(challenge.id());
+        int totalScore = DaoFactory.INSTANCE.getUserDao().findById(Session.current().id()).totalScore();
+        hints = hints.stream().filter( e -> totalScore >= e.costPoints()).toList();
+        return hints.stream().collect(toMap(hint -> hint, hint -> false));
     }
 }
