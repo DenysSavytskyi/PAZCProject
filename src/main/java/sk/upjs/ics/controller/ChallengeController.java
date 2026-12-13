@@ -118,7 +118,7 @@ public class ChallengeController implements Disposable {
                 element.setMaxWidth(Double.MAX_VALUE);
                 element.setDisable(totalScore < hint.costPoints());
                 element.setOnAction(event -> reveal(hint));
-                hintsBox.getChildren().add(element);
+        hintsBox.getChildren().add(element);
             }
             number++;                                                       // the numbering does not change after a reveal
         }

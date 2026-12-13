@@ -26,4 +26,9 @@ class AnswerCheckerTest {
         assertFalse(AnswerChecker.matches("x", null));
         assertFalse(AnswerChecker.matches(null, null));
     }
+
+    @Test
+    void caseSensitiveAnswersLikeRc4StillMatchIgnoringCase() {
+        assertTrue(AnswerChecker.matches("Plaintext", "PLAINTEXT"));
+    }
 }
