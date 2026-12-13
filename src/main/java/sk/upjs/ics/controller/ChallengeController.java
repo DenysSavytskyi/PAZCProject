@@ -22,7 +22,6 @@ import sk.upjs.ics.ui.Disposable;
 import sk.upjs.ics.ui.SceneManager;
 import sk.upjs.ics.ui.UiUtils;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static java.util.stream.Collectors.toMap;
 
@@ -72,9 +71,6 @@ public class ChallengeController implements Disposable {
         cipherArea.setText(challenge.cipherText());
         rewardLabel.setText(String.valueOf(challenge.rewardPoints()));
         hints = challengeService.availableHints(challenge);
-        hints.forEach((hint, isUsed) -> {
-            System.out.println("Hint: " + hint.hintText() + ", used: " + isUsed);
-        });
         buildHints();
 
         try {
@@ -105,24 +101,27 @@ public class ChallengeController implements Disposable {
                 challenge.rewardPoints(), challenge.difficultyLevel(), seconds, alreadySolved)));
     }
 
+    /** Rebuilds the hint panel: revealed hints as text, the others as buttons (disabled when the user cannot afford them). */
     private void buildHints() {
         hintsBox.getChildren().clear();
-        AtomicInteger i = new AtomicInteger(1);
-        int totalScore = DaoFactory.INSTANCE.getUserDao().findById(Session.current().id()).totalScore();
-        hints.forEach((hint, isUsed) -> {
-                if(isUsed) {
-                    Label element = new Label(hint.hintText());
-                    element.setWrapText(true);
-                    element.getStyleClass().add("muted");
-                    hintsBox.getChildren().add(element);
-                } else if(totalScore >= hint.costPoints()) {
-                    Button element = new Button(I18n.get("challenge.hint.reveal", i.getAndIncrement(), hint.costPoints()));
-                    element.setMaxWidth(Double.MAX_VALUE);
-                    element.setOnAction(event -> reveal(element, hint));
-                    hintsBox.getChildren().add(element);
-                }
-            });
-
+        int totalScore = Session.current().totalScore();
+        int number = 1;
+        for (Map.Entry<Hint, Boolean> entry : hints.entrySet()) {
+            Hint hint = entry.getKey();
+            if (entry.getValue()) {
+                Label element = new Label(hint.hintText());
+                element.setWrapText(true);
+                element.getStyleClass().add("muted");
+                hintsBox.getChildren().add(element);
+            } else {
+                Button element = new Button(I18n.get("challenge.hint.reveal", number, hint.costPoints()));
+                element.setMaxWidth(Double.MAX_VALUE);
+                element.setDisable(totalScore < hint.costPoints());
+                element.setOnAction(event -> reveal(hint));
+                hintsBox.getChildren().add(element);
+            }
+            number++;                                                       // the numbering does not change after a reveal
+        }
         if (hintsBox.getChildren().isEmpty()) {
             Label none = new Label(I18n.get("challenge.hint.none"));
             none.getStyleClass().add("muted");
@@ -131,9 +130,11 @@ public class ChallengeController implements Disposable {
         }
     }
 
-    private void reveal(Button button, Hint hint) {
+    /** A hint is paid from the total score. The Session snapshot is refreshed, otherwise the navbar shows an old score. */
+    private void reveal(Hint hint) {
         try {
             DaoFactory.INSTANCE.getUserDao().addScore(Session.current().id(), -hint.costPoints());
+            Session.refresh();
             hints.put(hint, true);
         } catch (RuntimeException e) {
             Dialogs.error(Dialogs.messageOf(e));
@@ -142,7 +143,6 @@ public class ChallengeController implements Disposable {
         buildHints();
         tick();
     }
-
 
     @FXML
     private void onSubmit() {

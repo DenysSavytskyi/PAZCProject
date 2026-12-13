@@ -3,14 +3,13 @@ package sk.upjs.ics.service;
 import org.springframework.transaction.support.TransactionTemplate;
 import sk.upjs.ics.dao.AttemptDao;
 import sk.upjs.ics.dao.DaoFactory;
+import sk.upjs.ics.dao.HintDao;
 import sk.upjs.ics.dao.UserDao;
 import sk.upjs.ics.entity.*;
-import sk.upjs.ics.session.Session;
 
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
-
-import static java.util.stream.Collectors.toMap;
 
 public class ChallengeService {
 
@@ -23,20 +22,22 @@ public class ChallengeService {
 
     private final AttemptDao attemptDao;
     private final UserDao userDao;
+    private final HintDao hintDao;
     private final AchievementService achievementService;
     private final TransactionTemplate transactionTemplate;
 
-    public ChallengeService(AttemptDao attemptDao, UserDao userDao, AchievementService achievementService,
-                            TransactionTemplate transactionTemplate) {
+    public ChallengeService(AttemptDao attemptDao, UserDao userDao, HintDao hintDao,
+                            AchievementService achievementService, TransactionTemplate transactionTemplate) {
         this.attemptDao = attemptDao;
         this.userDao = userDao;
+        this.hintDao = hintDao;
         this.achievementService = achievementService;
         this.transactionTemplate = transactionTemplate;
     }
 
     public static ChallengeService create() {
         DaoFactory f = DaoFactory.INSTANCE;
-        return new ChallengeService(f.getAttemptDao(), f.getUserDao(), AchievementService.create(), f.getTransactionTemplate());
+        return new ChallengeService(f.getAttemptDao(), f.getUserDao(), f.getHintDao(), AchievementService.create(), f.getTransactionTemplate());
     }
 
     /** Opening a challenge always creates a NEW attempt (is_successful NULL = in progress). */
@@ -72,10 +73,15 @@ public class ChallengeService {
         });
     }
 
+    /**
+     * All hints of the challenge, cheapest first. The value tells whether the hint has been revealed already
+     * (always false at the start). Whether the user can afford a hint is decided by the window.
+     */
     public Map<Hint, Boolean> availableHints(Challenge challenge) {
-        List<Hint> hints = DaoFactory.INSTANCE.getHintDao().findByChallengeId(challenge.id());
-        int totalScore = DaoFactory.INSTANCE.getUserDao().findById(Session.current().id()).totalScore();
-        hints = hints.stream().filter( e -> totalScore >= e.costPoints()).toList();
-        return hints.stream().collect(toMap(hint -> hint, hint -> false));
+        Map<Hint, Boolean> hints = new LinkedHashMap<>();                  // keeps the order of findByChallengeId
+        for (Hint hint : hintDao.findByChallengeId(challenge.id())) {
+            hints.put(hint, false);
+        }
+        return hints;
     }
 }
